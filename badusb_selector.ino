@@ -1,22 +1,25 @@
 /*
- * BadUSB / Emulador HID con selector de 3 posiciones
  * -------------------------------------------------------------
- * Placa:  Arduino Leonardo / Pro Micro (ATmega32u4)
- * Función: segun la posicion del selector lee 1.txt, 2.txt o 3.txt
- *          de la SD e interpreta un subconjunto de DuckyScript.
+ * Placa: Arduino Leonardo / Pro Micro (ATmega32u4)
+ * Al encender lee 1.txt desde la SD e interpreta un subconjunto
+ * de DuckyScript.
+ *
+ * Opcional (comentado): con un switch de 2 posiciones se elige
+ * entre 1.txt y 2.txt. Ver "MODO CON SWITCH" en loop().
  *
  * Comandos soportados:
  *   STRING <texto>      -> escribe texto
  *   DELAY <ms>          -> espera
  *   DEFAULTDELAY <ms>   -> retardo automatico tras cada comando
- *   REM <texto>         -> comentario (se ignora)
+ *   REM <texto>         -> comentario
  *   REPEAT <n>          -> repite la linea anterior n veces
- *   <TECLA> / combos    -> ej: ENTER | GUI r | CTRL ALT DELETE
+ *   <TECLA> / combos    -> ENTER | GUI r | CTRL ALT DELETE
  *
- * Requisitos:
- *   - Libreria Arduino "Keyboard" >= 1.0.5 (soporte de layouts).
- *     Si usas una version antigua, cambia Keyboard.begin(KeyboardLayout_es_ES)
- *     por Keyboard.begin()  (quedara en layout US).
+ * Correcciones aplicadas:
+ *   - DELAY / DEFAULTDELAY usan atol() en lugar de atoi() para
+ *     evitar el desbordamiento del int de 16 bits en AVR.
+ *   - defaultDelay ahora es unsigned long.
+ * -------------------------------------------------------------
  */
 
 #include <SPI.h>
@@ -24,62 +27,68 @@
 #include "Keyboard.h"
 
 // ===== Pines =====
-#define PIN_SEL_1 A1
-#define PIN_SEL_2 A0
 #define SD_CS     10
 
 // ===== Config =====
-#define LINE_MAX  128          // largo maximo de una linea del payload
+#define LINE_MAX         256
+#define DELAY_ENUMERACION 2500  // ms para que el host reconozca el teclado
+
+// ----- Switch de 2 posiciones (opcional, descomentar para usarlo) -----
+// Conexion: un extremo del switch al pin SW_PIN y el otro a GND.
+// Con INPUT_PULLUP:  switch abierto = HIGH -> 1.txt ;  a GND = LOW -> 2.txt
+// #define SW_PIN 4   // elige cualquier pin digital libre (no uses 10,14,15,16)
 
 File myFile;
-int  oldPosition = -1;
 bool sdOK = false;
+bool yaEjecutado = false;
 
-unsigned int defaultDelay = 0;         // retardo automatico entre comandos
-char prevLine[LINE_MAX] = "";          // para el comando REPEAT
+unsigned long defaultDelay = 0;   // antes unsigned int (16 bits en AVR)
+char prevLine[LINE_MAX] = "";
 
 void setup() {
   Serial.begin(9600);
 
-  pinMode(PIN_SEL_1, INPUT_PULLUP);
-  pinMode(PIN_SEL_2, INPUT_PULLUP);
+  // pinMode(SW_PIN, INPUT_PULLUP);  // descomentar junto con el "MODO CON SWITCH" de loop()
 
   Serial.println(F("Inicializando SD..."));
   sdOK = SD.begin(SD_CS);
   Serial.println(sdOK ? F("SD OK") : F("Fallo SD"));
 
-  // Arranca con la posicion actual para NO disparar payload al encender
-  oldPosition = leerSelector();
+  if (!sdOK) { while (1); }
+
+  // Esperar a que el host detecte el teclado HID
+  delay(DELAY_ENUMERACION);
+  Keyboard.begin(KeyboardLayout_es_ES);
+  delay(500);
 
   Serial.println(F("Sistema listo"));
 }
 
 void loop() {
-  int posicion = leerSelector();
+  if (yaEjecutado) return;   // solo una vez
+  yaEjecutado = true;
 
-  if (posicion != oldPosition) {
-    delay(30);                                 // antirrebote
-    if (posicion != leerSelector()) return;    // fue ruido mecanico
-    oldPosition = posicion;
+  // ===== MODO ACTUAL: solo lee 1.txt =====
+  Serial.println(F("Ejecutando: 1.txt"));
+  runBadUSB("1.txt");
 
-    char archivo[8];
-    snprintf(archivo, sizeof(archivo), "%d.txt", posicion);
+  /* ===== MODO CON SWITCH DE 2 POSICIONES =====
+   * Para usarlo:
+   *   1. Descomenta "#define SW_PIN 4" en la seccion Config.
+   *   2. Descomenta "pinMode(SW_PIN, INPUT_PULLUP);" en setup().
+   *   3. Descomenta el bloque de abajo y borra o comenta el MODO ACTUAL.
+   *
+   *   El switch abierto (HIGH) ejecuta 1.txt; cerrado a GND (LOW) ejecuta 2.txt.
+   *
+   * const char* archivo = (digitalRead(SW_PIN) == LOW) ? "2.txt" : "1.txt";
+   * Serial.print(F("Switch -> "));
+   * Serial.println(archivo);
+   * runBadUSB(archivo);
+   */
 
-    Serial.print(F("Posicion "));
-    Serial.print(posicion);
-    Serial.print(F(" -> "));
-    Serial.println(archivo);
-
-    if (sdOK) runBadUSB(archivo);
-    else      Serial.println(F("SD no disponible"));
-  }
-}
-
-// ===== Selector ON-OFF-ON =====
-int leerSelector() {
-  if (digitalRead(PIN_SEL_1) == LOW) return 1;   // arriba
-  if (digitalRead(PIN_SEL_2) == LOW) return 3;   // abajo
-  return 2;                                       // centro
+  Keyboard.releaseAll();
+  Keyboard.end();
+  Serial.println(F("Payload terminado"));
 }
 
 // ================= BAD USB =================
@@ -91,7 +100,6 @@ void runBadUSB(const char* nombreArchivo) {
     return;
   }
 
-  Keyboard.begin(KeyboardLayout_es_ES);   // layout espanol
   defaultDelay = 0;
   prevLine[0]  = '\0';
 
@@ -107,14 +115,11 @@ void runBadUSB(const char* nombreArchivo) {
     } else if (m != '\r' && idx < LINE_MAX - 1) {
       line[idx++] = m;
     }
-    // si se supera LINE_MAX la linea se trunca, no se corrompe memoria
   }
-  if (idx > 0) { line[idx] = '\0'; manejarLinea(line); }  // ultima linea sin \n
+  if (idx > 0) { line[idx] = '\0'; manejarLinea(line); }
 
   myFile.close();
-  Keyboard.releaseAll();                   // por si quedo alguna tecla sostenida
-  Keyboard.end();
-  Serial.println(F("Payload terminado"));
+  Serial.println(F("terminado"));
 }
 
 // Gestiona REPEAT y delega el resto en procesarLinea()
@@ -128,18 +133,18 @@ void manejarLinea(char* line) {
       procesarLinea(tmp);
     }
   } else {
-    strncpy(prevLine, line, LINE_MAX);      // guarda para un posible REPEAT
+    strncpy(prevLine, line, LINE_MAX);
     prevLine[LINE_MAX - 1] = '\0';
     procesarLinea(line);
   }
 }
 
 void procesarLinea(char* l) {
-  if (l[0] == '\0') return;                 // linea vacia
+  if (l[0] == '\0') return;
 
   char* sp = strchr(l, ' ');
 
-  if (sp == NULL) {                          // una sola palabra -> tecla
+  if (sp == NULL) {
     if (!Press(l)) teclaDesconocida(l);
     Keyboard.releaseAll();
   } else {
@@ -147,12 +152,12 @@ void procesarLinea(char* l) {
     char* arg = sp + 1;
 
     if      (strcmp(l, "STRING") == 0) Keyboard.print(arg);
-    else if (strcmp(l, "DELAY")  == 0) delay(atoi(arg));
+    else if (strcmp(l, "DELAY")  == 0) delay(atol(arg));
     else if (strcmp(l, "REM")    == 0) { /* comentario */ }
     else if (strcmp(l, "DEFAULTDELAY")  == 0 ||
-             strcmp(l, "DEFAULT_DELAY") == 0) defaultDelay = atoi(arg);
+             strcmp(l, "DEFAULT_DELAY") == 0) defaultDelay = atol(arg);
     else {
-      *sp = ' ';                             // combinacion: CTRL ALT DELETE
+      *sp = ' ';
       char* tok = strtok(l, " ");
       while (tok != NULL) {
         if (!Press(tok)) teclaDesconocida(tok);
@@ -165,8 +170,6 @@ void procesarLinea(char* l) {
   if (defaultDelay) delay(defaultDelay);
 }
 
-// Pulsa (mantiene) una tecla: caracter suelto o nombre especial.
-// Devuelve false si no reconoce el nombre (ej. "FOO", "F13").
 bool Press(const char* b) {
   if (strlen(b) == 1) { Keyboard.press(b[0]); return true; }
 
@@ -189,12 +192,12 @@ bool Press(const char* b) {
   else if (!strcmp(b, "TAB"))                           Keyboard.press(KEY_TAB);
   else if (!strcmp(b, "CAPSLOCK"))                      Keyboard.press(KEY_CAPS_LOCK);
   else if (!strcmp(b, "SPACE"))                         Keyboard.press(' ');
-  else if (b[0] == 'F') {                               // F1..F12 (codigos consecutivos)
+  else if (b[0] == 'F') {
     int n = atoi(b + 1);
     if (n >= 1 && n <= 12) { Keyboard.press(KEY_F1 + (n - 1)); return true; }
-    return false;                                       // ej. "F13", "FOO"
+    return false;
   }
-  else return false;                                    // nombre no reconocido
+  else return false;
 
   return true;
 }
