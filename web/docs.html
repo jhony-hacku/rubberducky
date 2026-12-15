@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Documentación · Duckymicro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cellipse cx='22' cy='34' rx='15' ry='9' fill='%23F2D24B'/%3E%3Ccircle cx='33' cy='20' r='9' fill='%23F7DE66'/%3E%3Cpath d='M41 20 l7 2 -7 3 z' fill='%23f2542d'/%3E%3Ccircle cx='34' cy='18' r='1.7' fill='%2332292f'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#d1e3dd; --panel:#ffffff; --ink:#32292f; --muted:#575366;
+    --line:#bcd3cc; --accent:#f2542d; --accent-ink:#ffffff; --accent2:#a634c7;
+    --warn:#b06a00; --ok:#2f8f67; --code-bg:#32292f; --code-ink:#d1e3dd; --radius:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#32292f; --panel:#3d3340; --ink:#d1e3dd; --muted:#a79fb3;
+      --line:#4b4553; --accent:#f2542d; --accent2:#e980fc; --warn:#e8b45a; --ok:#79d9a0;
+      --code-bg:#262029; --code-ink:#d1e3dd; }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .top{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .top .logo{display:flex;align-items:center;gap:10px}
+  .top .name{font-weight:700;font-size:1.05rem}
+  .top .name .m{color:var(--accent)}
+  .top a.back{color:var(--accent2);text-decoration:none;font-size:.9rem;border:1px solid var(--line);padding:6px 12px;border-radius:8px}
+  .container{max-width:900px;margin:0 auto;padding:22px}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  nav.toc a{font-size:.82rem;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:999px;text-decoration:none}
+  nav.toc a:hover{border-color:var(--accent)}
+  section.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:18px}
+  h1{font-size:1.5rem;margin:.2em 0}
+  h2{font-size:1.2rem;margin:0 0 12px;color:var(--accent2);display:flex;align-items:center;gap:8px}
+  h2 .n{background:var(--accent);color:var(--accent-ink);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;font-weight:700}
+  h3{font-size:1rem;margin:18px 0 6px;color:var(--accent2)}
+  p{margin:8px 0}
+  a{color:var(--accent2)}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.9rem}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+  th{background:color-mix(in srgb,var(--accent2) 12%,transparent)}
+  code{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:.84rem;font-family:ui-monospace,monospace}
+  pre{background:var(--code-bg);color:var(--code-ink);padding:12px 14px;border-radius:8px;overflow:auto;font-family:ui-monospace,monospace;font-size:.82rem}
+  kbd{background:var(--code-bg);color:var(--code-ink);padding:2px 7px;border-radius:5px;font-size:.8rem;font-family:ui-monospace,monospace}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:12px 0}
+  .mat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .mat img{width:100%;height:150px;object-fit:contain;border-radius:8px;background:#fff}
+  .mat b{display:block;margin-top:8px;font-size:.9rem}
+  .mat span{font-size:.8rem;color:var(--muted)}
+  .note{border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:10px 12px;border-radius:8px;margin:12px 0;font-size:.9rem}
+  .soon{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--muted);background:var(--bg)}
+  .pins{font-family:ui-monospace,monospace}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">
+    <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="22" cy="34" rx="15" ry="9" fill="#F2D24B"/><circle cx="33" cy="20" r="9" fill="#F7DE66"/><path d="M41 20 l7 2 -7 3 z" fill="#f2542d"/><circle cx="34" cy="18" r="1.7" fill="#32292f"/></svg>
+    <span class="name">Ducky<span class="m">micro</span> · Documentación</span>
+  </div>
+  <a class="back" href="./">&larr; Volver al editor</a>
+</div>
+
+<div class="container">
+  <h1>Cómo armar y usar tu Duckymicro</h1>
+  <p style="color:var(--muted)">Un teclado-payload basado en Arduino Pro Micro que lee acciones desde una microSD. Toda la lógica se compila en el editor web; el micro solo ejecuta.</p>
+
+  <nav class="toc">
+    <a href="#materiales">1 · Materiales y pines</a>
+    <a href="#conexion">2 · La conexión</a>
+    <a href="#prototipo">3 · Prototipo</a>
+    <a href="#pcb">4 · PCB</a>
+    <a href="#software">Software</a>
+    <a href="#comandos">Comandos</a>
+    <a href="#layout">Layout teclado</a>
+    <a href="#atajos">Atajos</a>
+    <a href="#firmware">Grabar firmware</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="card" id="materiales">
+    <h2><span class="n">1</span> Materiales y pines</h2>
+    <div class="grid">
+      <div class="mat"><img src="./img/promicro.png" alt="Arduino Pro Micro"><b>Arduino Pro Micro</b><span>ATmega32u4 · 5V / 16 MHz</span></div>
+      <div class="mat"><img src="./img/sdmodule.png" alt="Módulo microSD"><b>Módulo microSD (SPI)</b><span>tipo HW-125</span></div>
+      <div class="mat"><img src="./img/usbadapter.png" alt="Adaptador micro-USB a USB-A"><b>Micro-USB &rarr; USB-A</b><span>para conectar al PC objetivo</span></div>
+    </div>
+    <h3>Lista completa</h3>
+    <table>
+      <tr><th>Componente</th><th>Detalle</th></tr>
+      <tr><td>Arduino Pro Micro</td><td>ATmega32u4, 5V/16 MHz (el común)</td></tr>
+      <tr><td>Módulo lector microSD</td><td>SPI, con regulador (5V), tipo HW-125</td></tr>
+      <tr><td>Tarjeta microSD</td><td>Formateada en FAT32 (≤32 GB recomendado)</td></tr>
+      <tr><td>Adaptador/cable Micro-USB a USB-A</td><td>Para enchufarlo al PC</td></tr>
+      <tr><td>Cables dupont</td><td>6 (hembra-hembra o según tu montaje)</td></tr>
+      <tr><td>Switch 2 posiciones <span style="color:var(--muted)">(opcional)</span></td><td>Para elegir entre <code>1.txt</code> y <code>2.txt</code></td></tr>
+    </table>
+    <h3>Pines del Pro Micro que se usan</h3>
+    <p class="pins">10 = CS &nbsp;·&nbsp; 14 = MISO &nbsp;·&nbsp; 15 = SCK &nbsp;·&nbsp; 16 = MOSI &nbsp;·&nbsp; VCC &nbsp;·&nbsp; GND</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="card" id="conexion">
+    <h2><span class="n">2</span> La conexión</h2>
+    <p>El módulo microSD se conecta por SPI. Conecta pin a pin:</p>
+    <img src="./img/conexion.png" alt="Conexión entre el Pro Micro y el módulo microSD" style="width:100%;max-width:680px;display:block;margin:14px auto;border:1px solid var(--line);border-radius:10px;background:#fff">
+    <table>
+      <tr><th>Módulo microSD</th><th>Pro Micro</th><th>Nota</th></tr>
+      <tr><td>VCC</td><td>VCC (5V)</td><td>El módulo HW-125 trae regulador</td></tr>
+      <tr><td>GND</td><td>GND</td><td></td></tr>
+      <tr><td>MISO</td><td>14</td><td></td></tr>
+      <tr><td>MOSI</td><td>16</td><td></td></tr>
+      <tr><td>SCK / CLK</td><td>15</td><td></td></tr>
+      <tr><td>CS / SS</td><td>10</td><td>Definido en <code>SD_CS</code> del firmware</td></tr>
+    </table>
+    <div class="note">Si usas el <b>switch de 2 posiciones</b>: un extremo a un pin digital libre (ej. 4) y el otro a GND. En el firmware descomenta <code>SW_PIN</code>, el <code>pinMode(...)</code> y el bloque del switch. Abierto = <code>1.txt</code>, a GND = <code>2.txt</code>.</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="card" id="prototipo">
+    <h2><span class="n">3</span> Un prototipo</h2>
+    <p>Montaje sobre placa perforada: el Pro Micro y el módulo microSD soldados, con un adaptador micro-USB a USB-A para enchufarlo directo al puerto del PC. Compacto, como una memoria USB.</p>
+    <div class="grid">
+      <figure style="margin:0"><img src="./img/proto_front.jpg" alt="Prototipo montado, vista superior" style="width:100%;border-radius:10px;border:1px solid var(--line)"><figcaption style="font-size:.82rem;color:var(--muted);margin-top:6px;text-align:center">Vista superior: componentes</figcaption></figure>
+      <figure style="margin:0"><img src="./img/proto_back.jpg" alt="Prototipo, vista inferior con las soldaduras" style="width:100%;border-radius:10px;border:1px solid var(--line)"><figcaption style="font-size:.82rem;color:var(--muted);margin-top:6px;text-align:center">Vista inferior: soldaduras</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="card" id="pcb">
+    <h2><span class="n">4</span> Próximamente: una PCB</h2>
+    <div class="soon">🛠️ En diseño: una placa PCB dedicada para dejar el montaje fijo y ordenado.</div>
+  </section>
+
+  <!-- Software -->
+  <section class="card" id="software">
+    <h2>Software · del código a la SD</h2>
+    <p>El firmware se graba <b>una sola vez</b>. Después, para cambiar el payload solo reemplazas el archivo de la SD.</p>
+    <ol>
+      <li>Escribe tu script en el editor, en DuckyScript.</li>
+      <li>Compila con <kbd>Ctrl+Enter</kbd>. Aparece el formato DuckyFlat.</li>
+      <li>Descarga con <kbd>Ctrl+S</kbd>: se baja <code>1.txt</code>.</li>
+      <li>Copia <code>1.txt</code> a la <b>raíz</b> de la microSD (FAT32). Nombre exacto <code>1.txt</code> (o <code>2.txt</code> con switch).</li>
+      <li>Inserta la microSD en el módulo.</li>
+      <li>Graba el firmware (ver <a href="#firmware">Grabar firmware</a>) la primera vez.</li>
+      <li>Conecta el Pro Micro al PC objetivo: lee <code>1.txt</code> y ejecuta.</li>
+    </ol>
+  </section>
+
+  <!-- Comandos -->
+  <section class="card" id="comandos">
+    <h2>Comandos DuckyScript soportados</h2>
+    <h3>Texto</h3>
+    <table>
+      <tr><th>Comando</th><th>Qué hace</th></tr>
+      <tr><td><code>STRING &lt;texto&gt;</code></td><td>Escribe el texto. Admite <code>$variable</code>.</td></tr>
+      <tr><td><code>STRINGLN &lt;texto&gt;</code></td><td>STRING + Enter.</td></tr>
+    </table>
+    <h3>Tiempos</h3>
+    <table>
+      <tr><th>Comando</th><th>Qué hace</th></tr>
+      <tr><td><code>DELAY &lt;ms&gt;</code></td><td>Pausa en milisegundos (acepta expresión).</td></tr>
+      <tr><td><code>DEFAULTDELAY &lt;ms&gt;</code></td><td>Pausa automática tras cada comando.</td></tr>
+    </table>
+    <h3>Variables y expresiones</h3>
+    <table>
+      <tr><th>Comando</th><th>Qué hace</th></tr>
+      <tr><td><code>VAR $x = expr</code></td><td>Declara una variable entera.</td></tr>
+      <tr><td><code>$x = expr</code></td><td>Reasigna.</td></tr>
+      <tr><td>Operadores</td><td><code>+ - * / %</code>, <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>&amp;&amp; || !</code>, paréntesis. División entera.</td></tr>
+    </table>
+    <h3>Control de flujo</h3>
+    <pre>IF $n % 2 == 0 THEN
+  STRINGLN par
+ELSE
+  STRINGLN impar
+END_IF
+
+WHILE $i &lt; 5
+  $i = $i + 1
+END_WHILE
+
+FUNCTION saludar
+  STRINGLN Hola
+END_FUNCTION
+saludar</pre>
+    <p><code>REPEAT &lt;n&gt;</code> repite la línea anterior n veces. <code>REM</code> y <code>REM_BLOCK … END_REM</code> son comentarios.</p>
+    <h3>Teclas y combos</h3>
+    <p>ENTER, TAB, SPACE, ESC, DELETE/DEL, BACKSPACE, INSERT, HOME, END, PAGEUP, PAGEDOWN, CAPSLOCK, flechas, F1–F12, y caracteres sueltos. Combos: CTRL/CONTROL, SHIFT, ALT, GUI/WINDOWS.</p>
+    <pre>GUI r
+CTRL ALT DELETE</pre>
+    <h3>Formato DuckyFlat (la salida)</h3>
+    <p>Lo que lee el Arduino: <code>T</code> texto, <code>K</code> teclas/combo, <code>D</code> delay(ms), <code>#</code> comentario.</p>
+    <pre>T notepad
+K ENTER
+D 500</pre>
+  </section>
+
+  <!-- Layout -->
+  <section class="card" id="layout">
+    <h2>Layout del teclado (importante)</h2>
+    <p>El layout se define en el <b>firmware</b>, no en la web ni en el <code>.txt</code>. Arranca con <code>KeyboardLayout_es_ES</code>.</p>
+    <div class="note"><b>Debe coincidir con el teclado del PC destino</b>, no con el tuyo. Si no coincide, las letras y números salen bien, pero los símbolos <code>@ \ | # ~ { } [ ]</code> y las tildes/ñ salen cambiados.</div>
+    <h3>Disponibles</h3>
+    <pre>en_US   es_ES   de_DE   fr_FR   it_IT   pt_PT   sv_SE   da_DK   hu_HU</pre>
+    <h3>Cómo cambiarlo</h3>
+    <ol>
+      <li>En <code>rubberducky_reader.ino</code> edita <code>Keyboard.begin(KeyboardLayout_es_ES);</code></li>
+      <li>Compila (<code>Sketch → Export Compiled Binary</code>).</li>
+      <li>Regraba el firmware. El <code>1.txt</code> no cambia.</li>
+    </ol>
+    <p style="color:var(--muted);font-size:.86rem">No hay detección automática: el teclado USB no puede saber la distribución del PC.</p>
+  </section>
+
+  <!-- Atajos -->
+  <section class="card" id="atajos">
+    <h2>Atajos de teclado (editor)</h2>
+    <table>
+      <tr><th>Acción</th><th>Atajo</th></tr>
+      <tr><td>Compilar</td><td><kbd>Ctrl + Enter</kbd></td></tr>
+      <tr><td>Simular</td><td><kbd>Alt + Enter</kbd></td></tr>
+      <tr><td>Validar</td><td><kbd>Ctrl + K</kbd></td></tr>
+      <tr><td>Descargar 1.txt</td><td><kbd>Ctrl + S</kbd></td></tr>
+      <tr><td>Copiar fuente</td><td><kbd>Ctrl + Shift + C</kbd></td></tr>
+      <tr><td>Cargar ejemplo</td><td><kbd>Ctrl + E</kbd></td></tr>
+      <tr><td>Limpiar</td><td><kbd>Ctrl + L</kbd></td></tr>
+      <tr><td>Abrir esta documentación</td><td><kbd>F1</kbd></td></tr>
+    </table>
+  </section>
+
+  <!-- Firmware -->
+  <section class="card" id="firmware">
+    <h2>Grabar el firmware</h2>
+    <p>Solo la primera vez (o si cambias el layout). Dos formas:</p>
+    <h3>Arduino IDE</h3>
+    <ol>
+      <li>Abre <code>firmware/rubberducky_reader/</code>.</li>
+      <li>Placa: <b>SparkFun Pro Micro</b> (o <b>Arduino Leonardo</b>), procesador ATmega32u4 5V/16 MHz.</li>
+      <li>Pulsa Upload.</li>
+    </ol>
+    <h3>Flasher web (Web Serial)</h3>
+    <ol>
+      <li>En el IDE: <code>Sketch → Export Compiled Binary</code>.</li>
+      <li>Abre <a href="../flasher/">la página Grabar firmware</a> y sube <code>rubberducky_reader.ino.hex</code> (el de ~45 KB, <b>no</b> el <code>.with_bootloader.hex</code>).</li>
+    </ol>
+    <div class="note">Uso previsto: equipos propios, laboratorio aislado o pruebas autorizadas por escrito.</div>
+  </section>
+
+  <footer>Duckymicro · documentación local</footer>
+</div>
+</body>
+</html>

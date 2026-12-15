@@ -26,7 +26,7 @@
   .app{display:flex;height:100vh;overflow:hidden}
 
   /* ---- Barra lateral ---- */
-  .rail{width:60px;flex:0 0 60px;background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;overflow-y:auto}
+  .rail{width:60px;flex:0 0 60px;background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;overflow:visible}
   .rail .brand{width:40px;height:40px;margin-bottom:6px;display:grid;place-items:center}
   .railbtn{position:relative;width:42px;height:42px;border:0;background:transparent;color:var(--rail-ink);border-radius:10px;display:grid;place-items:center;cursor:pointer}
   .railbtn:hover{background:rgba(255,255,255,.10)}
@@ -77,6 +77,14 @@
   .ref p{margin:3px 0;font-size:.84rem;color:var(--muted)}
   .ref .ex{display:block;background:var(--code-bg);color:var(--code-ink);padding:8px 10px;border-radius:6px;margin-top:4px;font-family:ui-monospace,monospace;font-size:.8rem;white-space:pre}
   .ref kbd{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:.78rem;font-family:ui-monospace,monospace}
+  .guide h3{color:var(--accent2);font-size:1rem;margin:4px 0 10px}
+  .guide ol{padding-left:22px;margin:8px 0}
+  .guide ol>li{margin-bottom:12px;font-size:.9rem}
+  .guide ul{margin:6px 0;padding-left:18px}
+  .guide ul>li{margin-bottom:5px;font-size:.86rem;color:var(--muted)}
+  .guide code{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:.82rem}
+  .guide .k{background:var(--accent);color:var(--accent-ink);padding:1px 7px;border-radius:5px;font-size:.78rem;font-weight:600}
+  .guide a{color:var(--accent2)}
   .row{display:flex;gap:8px;margin:10px 0}
   .row button{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
   .row button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
@@ -133,13 +141,13 @@
 
     <div class="spacer"></div>
 
-    <button class="railbtn" id="btnRef" aria-label="Referencia y atajos">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>
-      <span class="tip">Referencia y atajos &nbsp;<b>F1</b></span>
-    </button>
     <a class="railbtn" id="btnFlasher" href="../flasher/" aria-label="Grabar firmware" title="Grabar firmware (local)">
-      <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
       <span class="tip">Grabar firmware &nbsp;<b>local</b></span>
+    </a>
+    <a class="railbtn" id="btnDocs" href="docs.html" target="_blank" rel="noopener" aria-label="Documentación" title="Documentación">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>
+      <span class="tip">Documentación &nbsp;<b>F1</b></span>
     </a>
   </nav>
 
@@ -170,14 +178,10 @@
       </section>
 
       <section class="card">
-        <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" id="tabRes">Salida</button>
-          <button role="tab" aria-selected="false" id="tabRef">Referencia</button>
-        </div>
+        <h2>Salida <span class="fn">Ctrl+Enter compila &middot; Alt+Enter simula</span></h2>
         <div class="pane" id="paneRes">
-          <div class="msg ok">Escribe o carga un script y pulsa <b>Compilar</b> (Ctrl+Enter).</div>
+          <div class="msg ok">Escribe o carga un script y pulsa <b>Compilar</b> (Ctrl+Enter). La documentación completa (cómo armarlo, comandos, atajos) está en el botón <b>?</b> de la barra o con <b>F1</b>.</div>
         </div>
-        <div class="pane hidden ref" id="paneRef"></div>
       </section>
     </div>
   </div>
@@ -480,11 +484,25 @@ function compilar(){
 }
 
 async function saveTxt(output){
+  // 1) Capacidad de descargas del artifact (solo dentro de claude.ai)
   try{
-    var dl = (window.claude && window.claude.use) ? await window.claude.use("downloads") : null;
-    if(dl){ await dl.save({filename:"1.txt", data:output}); toast("Guardado 1.txt"); }
-    else { await navigator.clipboard.writeText(output); toast("Descarga no disponible: copiado al portapapeles"); }
-  }catch(e){ toast("Descarga cancelada"); }
+    if(window.claude && window.claude.use){
+      var dl = await window.claude.use("downloads");
+      if(dl){ await dl.save({filename:"1.txt", data:output}); toast("Guardado 1.txt"); return; }
+    }
+  }catch(e){ /* cae al metodo normal */ }
+  // 2) Descarga normal por blob (funciona en localhost y web servida)
+  try{
+    var blob=new Blob([output],{type:"text/plain"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a"); a.href=url; a.download="1.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+    toast("Descargando 1.txt");
+  }catch(e2){
+    try{ await navigator.clipboard.writeText(output); toast("Descarga no disponible: copiado al portapapeles"); }
+    catch(e3){ toast("No se pudo descargar"); }
+  }
 }
 
 function descargar(){
@@ -495,10 +513,9 @@ function copiarFuente(){ navigator.clipboard.writeText(editor.value).then(functi
 function ejemplo(){ editor.value=EXAMPLE; updateStats(); toast("Ejemplo cargado"); }
 function limpiar(){ editor.value=""; updateStats(); editor.focus(); toast("Editor limpio"); }
 
-/* ---- Pestañas ---- */
-function showRes(){ $("tabRes").setAttribute("aria-selected","true"); $("tabRef").setAttribute("aria-selected","false"); $("paneRes").classList.remove("hidden"); $("paneRef").classList.add("hidden"); }
-function showRef(){ $("tabRes").setAttribute("aria-selected","false"); $("tabRef").setAttribute("aria-selected","true"); $("paneRes").classList.add("hidden"); $("paneRef").classList.remove("hidden"); }
-$("tabRes").onclick=showRes; $("tabRef").onclick=showRef;
+/* ---- Panel de salida (la documentación vive en docs.html) ---- */
+function showRes(){ /* el panel de salida siempre esta visible */ }
+function abrirDocs(){ window.open("docs.html","_blank","noopener"); }
 
 /* ---- Enlazar botones ---- */
 $("btnCompilar").onclick=compilar;
@@ -509,7 +526,6 @@ $("btnDescargar").onclick=descargar;
 $("btnCopiar").onclick=copiarFuente;
 $("btnEjemplo").onclick=ejemplo;
 $("btnLimpiar").onclick=limpiar;
-$("btnRef").onclick=showRef;
 
 /* ---- Atajos de teclado ---- */
 document.addEventListener("keydown", function(e){
@@ -521,71 +537,9 @@ document.addEventListener("keydown", function(e){
   if(ctrl && e.shiftKey && (e.key==="c"||e.key==="C")){ e.preventDefault(); copiarFuente(); return; }
   if(ctrl && !e.shiftKey && (e.key==="e"||e.key==="E")){ e.preventDefault(); ejemplo(); return; }
   if(ctrl && !e.shiftKey && (e.key==="l"||e.key==="L")){ e.preventDefault(); limpiar(); return; }
-  if(e.key==="F1"){ e.preventDefault(); showRef(); return; }
+  if(e.key==="F1"){ e.preventDefault(); abrirDocs(); return; }
 });
 
-/* ---- Referencia (documentación + atajos) ---- */
-var REF=[
-  ["Atajos de teclado",[
-    ["Compilar","Genera el formato DuckyFlat.","Ctrl + Enter"],
-    ["Simular","Muestra el texto y teclas que produciria.","Alt + Enter"],
-    ["Validar","Revisa errores de sintaxis y bloques.","Ctrl + K"],
-    ["Descargar 1.txt","Compila y descarga el payload.","Ctrl + S"],
-    ["Copiar fuente","Copia el DuckyScript del editor.","Ctrl + Shift + C"],
-    ["Cargar ejemplo / Limpiar","Carga la demo / vacia el editor.","Ctrl + E  /  Ctrl + L"],
-    ["Referencia","Abre esta pestania.","F1"],
-  ]],
-  ["Cómo funciona",[
-    ["Dos etapas","El navegador compila tu DuckyScript al formato plano DuckyFlat; el Arduino solo lo ejecuta.","escribe -> compila -> 1.txt -> SD"],
-  ]],
-  ["Texto",[
-    ["STRING &lt;texto&gt;","Escribe el texto. Admite <code>$variable</code>.","STRING Hola $nombre"],
-    ["STRINGLN &lt;texto&gt;","STRING + Enter.","STRINGLN Primera linea"],
-  ]],
-  ["Tiempos",[
-    ["DELAY &lt;ms&gt;","Pausa en ms. Acepta expresion.","DELAY 500"],
-    ["DEFAULTDELAY &lt;ms&gt;","Pausa automatica tras cada comando.","DEFAULTDELAY 100"],
-  ]],
-  ["Comentarios",[
-    ["REM / REM_BLOCK … END_REM","Comentarios de una o varias lineas.","REM nota\nREM_BLOCK\n  varias\nEND_REM"],
-  ]],
-  ["Variables",[
-    ["VAR $x = expr","Declara variable entera.","VAR $i = 0"],
-    ["$x = expr","Reasigna.","$i = $i + 1"],
-    ["Operadores","+ - * / %, == != &lt; &gt; &lt;= &gt;=, &amp;&amp; || !, parentesis. Division entera.","VAR $p = (10 - 2) / 3"],
-  ]],
-  ["Control de flujo",[
-    ["IF expr THEN … ELSE … END_IF","Condicional (ELSE opcional).","IF $n % 2 == 0 THEN\n  STRINGLN par\nELSE\n  STRINGLN impar\nEND_IF"],
-    ["WHILE expr … END_WHILE","Bucle; se desenrolla al compilar.","WHILE $i < 5\n  $i = $i + 1\nEND_WHILE"],
-    ["FUNCTION nombre … END_FUNCTION","Funcion; se inserta donde se llama.","FUNCTION saludar\n  STRINGLN Hola\nEND_FUNCTION\n\nsaludar"],
-    ["REPEAT &lt;n&gt;","Repite la linea anterior n veces.","STRING x\nREPEAT 3"],
-  ]],
-  ["Teclas y combos",[
-    ["Teclas","ENTER, TAB, SPACE, ESC, DELETE/DEL, BACKSPACE, INSERT, HOME, END, PAGEUP, PAGEDOWN, CAPSLOCK, flechas, F1-F12, caracteres sueltos.","ENTER\nTAB\nF5"],
-    ["Combos","CTRL/CONTROL, SHIFT, ALT, GUI/WINDOWS.","GUI r\nCTRL ALT DELETE"],
-  ]],
-  ["Layout del teclado (IMPORTANTE)",[
-    ["Donde se cambia","Se define en el FIRMWARE (rubberducky_reader.ino), no en la web ni en el .txt. Edita la linea Keyboard.begin(...) y vuelve a grabar el firmware.","Keyboard.begin(KeyboardLayout_es_ES);"],
-    ["Debe coincidir con el PC destino","El layout tiene que ser el del teclado del PC objetivo, no el tuyo. Si no coincide, salen mal: @  \\  |  #  ~  { }  [ ]  y las tildes y la enie. Las letras y numeros normales si salen bien.","PC en espanol de Espana  ->  es_ES\nPC en ingles (US)        ->  en_US"],
-    ["Layouts disponibles","Los que trae la libreria Keyboard de Arduino (segun version).","en_US   es_ES   de_DE   fr_FR\nit_IT   pt_PT   sv_SE   da_DK   hu_HU"],
-    ["Pasos para cambiarlo","El payload (.txt) NO cambia; solo el firmware.","1) Edita KeyboardLayout_xx_XX en el .ino\n2) Compila (Export Compiled Binary)\n3) Regraba con el flasher o el IDE"],
-    ["Si usas varios idiomas","No hay deteccion automatica del layout del PC: el teclado USB no lo puede saber. Ten una version del .ino por idioma, o evita simbolos problematicos en STRING.","un .hex por layout"],
-  ]],
-  ["Formato DuckyFlat (salida)",[
-    ["T, K, D, #","Lo que lee el Arduino: <code>T</code> texto, <code>K</code> teclas, <code>D</code> delay(ms), <code>#</code> comentario.","T notepad\nK ENTER\nD 500"],
-  ]],
-];
-(function(){ var p=$("paneRef"), html="";
-  html+='<div class="msg ok">Esta pestania es tu documentacion: atajos y comandos soportados.</div>';
-  REF.forEach(function(sec){ html+="<h3>"+sec[0]+"</h3>";
-    sec[1].forEach(function(c){
-      var isKbd = (sec[0]==="Atajos de teclado");
-      var third = isKbd ? '<span class="ex"><kbd>'+c[2]+'</kbd></span>' : '<span class="ex">'+c[2].replace(/</g,"&lt;")+'</span>';
-      html+='<div class="cmd"><code>'+c[0]+'</code><p>'+c[1]+'</p>'+third+'</div>';
-    });
-  });
-  p.innerHTML=html;
-})();
 
 </script>
 </body>
