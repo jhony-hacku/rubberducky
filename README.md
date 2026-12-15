@@ -1,4 +1,9 @@
-# RubberDucky — compilador web + lector mínimo
+# Duckymicro — RubberDucky con Pro Micro
+
+🔗 **Web en vivo:** https://rubberducky.jonathanmartinezgomz.workers.dev
+&nbsp;·&nbsp; [Editor](https://rubberducky.jonathanmartinezgomz.workers.dev/web/)
+&nbsp;·&nbsp; [Documentación](https://rubberducky.jonathanmartinezgomz.workers.dev/web/docs.html)
+&nbsp;·&nbsp; [Grabar firmware](https://rubberducky.jonathanmartinezgomz.workers.dev/flasher/)
 
 Proyecto para Arduino Pro Micro / Leonardo (ATmega32u4) que ejecuta payloads de
 teclado (estilo DuckyScript) leyéndolos desde una tarjeta SD.
