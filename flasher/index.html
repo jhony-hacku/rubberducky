@@ -68,6 +68,7 @@
 
   <div class="card">
     <h2>Paso previo · Cargar el .hex</h2>
+    <label for="hexFile" class="hint">Selecciona el archivo <code>.hex</code> compilado:</label>
     <input type="file" id="hexFile" accept=".hex">
     <div id="hexInfo" class="hint"></div>
   </div>
@@ -109,28 +110,45 @@ function progress(done,total){ $("bar").style.width=Math.min(100,Math.round(done
 })();
 
 // ---- Intel HEX -> bytes ----
+function hexBytes(ln){
+  var b=[];
+  for(var i=1;i<ln.length-1;i+=2){ b.push(Number.parseInt(ln.substr(i,2),16)); }
+  return b;
+}
+function checksumOk(b){
+  var sum=0;
+  for(var i=0;i<b.length;i++){ sum=(sum+b[i])&0xff; }
+  return sum===0;
+}
+// Aplica un registro Intel HEX a 'mem'; 'st' lleva base de direccion, maxAddr y fin.
+function applyRecord(b, mem, st){
+  var len=b[0], addr=(b[1]<<8)|b[2], type=b[3];
+  if(type===0x00){
+    for(var i=0;i<len;i++){
+      var a=st.base+addr+i; mem[a]=b[4+i];
+      if(a>st.maxAddr){ st.maxAddr=a; }
+    }
+  } else if(type===0x01){ st.eof=true; }
+  else if(type===0x04){ st.base=((b[4]<<8)|b[5])<<16; }
+  else if(type===0x02){ st.base=((b[4]<<8)|b[5])<<4; }
+}
 function parseHex(text){
-  var lines=text.split(/\r?\n/), mem={}, maxAddr=-1, base=0, i, ln;
-  for(var li=0; li<lines.length; li++){
-    ln=lines[li].trim();
-    if(!ln || ln[0]!==":") continue;
-    var b=[]; for(i=1;i<ln.length-1;i+=2) b.push(parseInt(ln.substr(i,2),16));
-    var len=b[0], addr=(b[1]<<8)|b[2], type=b[3];
-    var sum=0; for(i=0;i<b.length;i++) sum=(sum+b[i])&0xff;
-    if(sum!==0) throw new Error("checksum invalido en una linea del HEX");
-    if(type===0x00){ for(i=0;i<len;i++){ var a=base+addr+i; mem[a]=b[4+i]; if(a>maxAddr) maxAddr=a; } }
-    else if(type===0x01){ break; }
-    else if(type===0x04){ base=((b[4]<<8)|b[5])<<16; }
-    else if(type===0x02){ base=((b[4]<<8)|b[5])<<4; }
+  var lines=text.split(/\r?\n/), mem={}, st={maxAddr:-1, base:0, eof:false};
+  for(var li=0; li<lines.length && !st.eof; li++){
+    var ln=lines[li].trim();
+    if(!ln || ln[0]!==":"){ continue; }
+    var b=hexBytes(ln);
+    if(!checksumOk(b)){ throw new Error("checksum invalido en una linea del HEX"); }
+    applyRecord(b, mem, st);
   }
-  if(maxAddr<0) throw new Error("el archivo no contiene datos HEX validos");
-  var out=new Uint8Array(maxAddr+1); out.fill(0xFF);
-  for(var k in mem) out[k]=mem[k];
+  if(st.maxAddr<0){ throw new Error("el archivo no contiene datos HEX validos"); }
+  var out=new Uint8Array(st.maxAddr+1); out.fill(0xFF);
+  for(var k in mem){ out[k]=mem[k]; }
   return out;
 }
 
 $("hexFile").addEventListener("change", function(e){
-  var f=e.target.files[0]; if(!f) return;
+  var f=e.target.files[0]; if(!f){ return; }
   var rd=new FileReader();
   rd.onload=function(){
     try{
@@ -147,16 +165,30 @@ function IO(port){
   this.port=port; this.buf=[]; this.closed=false;
   this.reader=port.readable.getReader();
   this.writer=port.writable.getWriter();
-  var self=this;
-  (async function pump(){ try{ while(true){ var r=await self.reader.read(); if(r.done) break; if(r.value) for(var i=0;i<r.value.length;i++) self.buf.push(r.value[i]); } }catch(e){} self.closed=true; })();
+  // Bomba de lectura; la arrow conserva 'this' sin alias a 'self'.
+  var pump=async ()=>{
+    try{
+      for(;;){
+        var r=await this.reader.read();
+        if(r.done){ break; }
+        if(r.value){ for(var i=0;i<r.value.length;i++){ this.buf.push(r.value[i]); } }
+      }
+    }catch(e){ /* lectura cancelada al liberar el puerto */ }
+    this.closed=true;
+  };
+  pump();
 }
 IO.prototype.write=function(arr){ return this.writer.write(new Uint8Array(arr)); };
-IO.prototype.readExactly=async function(n,timeoutMs){
-  timeoutMs=timeoutMs||4000; var dl=Date.now()+timeoutMs;
-  while(this.buf.length<n){ if(this.closed) throw new Error("puerto cerrado"); if(Date.now()>dl) throw new Error("timeout esperando respuesta del bootloader"); await sleep(5); }
+IO.prototype.readExactly=async function(n,timeoutMs=4000){
+  var dl=Date.now()+timeoutMs;
+  while(this.buf.length<n){
+    if(this.closed){ throw new Error("puerto cerrado"); }
+    if(Date.now()>dl){ throw new Error("timeout esperando respuesta del bootloader"); }
+    await sleep(5);
+  }
   return this.buf.splice(0,n);
 };
-IO.prototype.expectCR=async function(what){ var r=await this.readExactly(1); if(r[0]!==0x0D) throw new Error("respuesta inesperada tras "+what+": 0x"+r[0].toString(16)); };
+IO.prototype.expectCR=async function(what){ var r=await this.readExactly(1); if(r[0]!==0x0D){ throw new Error("respuesta inesperada tras "+what+": 0x"+r[0].toString(16)); } };
 IO.prototype.release=async function(){ try{await this.reader.cancel();}catch(e){} try{this.reader.releaseLock();}catch(e){} try{this.writer.releaseLock();}catch(e){} };
 
 // ---- Paso 1: toque 1200 baud ----
@@ -208,7 +240,7 @@ $("btnFlash").onclick=async function(){
     log("✖ Error al flashear: "+e.message);
     log("Si fallo el primer comando, puede que seleccionaras el puerto equivocado o que la ventana del bootloader (~8 s) ya hubiera pasado. Repite desde el paso 1.");
   }finally{
-    if(io) await io.release();
+    if(io){ await io.release(); }
     try{ await port.close(); }catch(e){}
   }
 };

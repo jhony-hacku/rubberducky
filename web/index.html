@@ -113,45 +113,45 @@
     </div>
 
     <button class="railbtn accent" id="btnCompilar" aria-label="Compilar">
-      <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
       <span class="tip">Compilar &nbsp;<b>Ctrl+Enter</b></span>
     </button>
     <button class="railbtn" id="btnSimular" aria-label="Simular">
-      <svg class="fill" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+      <svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
       <span class="tip">Simular &nbsp;<b>Alt+Enter</b></span>
     </button>
     <button class="railbtn" id="btnValidar" aria-label="Validar">
-      <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
       <span class="tip">Validar &nbsp;<b>Ctrl+K</b></span>
     </button>
 
     <div class="sep"></div>
 
     <button class="railbtn" id="btnDescargar" aria-label="Descargar 1.txt">
-      <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
       <span class="tip">Descargar 1.txt &nbsp;<b>Ctrl+S</b></span>
     </button>
     <button class="railbtn" id="btnCopiar" aria-label="Copiar fuente">
-      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
       <span class="tip">Copiar fuente &nbsp;<b>Ctrl+Shift+C</b></span>
     </button>
     <button class="railbtn" id="btnEjemplo" aria-label="Cargar ejemplo">
-      <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>
       <span class="tip">Cargar ejemplo &nbsp;<b>Ctrl+E</b></span>
     </button>
     <button class="railbtn" id="btnLimpiar" aria-label="Limpiar">
-      <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/></svg>
       <span class="tip">Limpiar &nbsp;<b>Ctrl+L</b></span>
     </button>
 
     <div class="spacer"></div>
 
     <a class="railbtn" id="btnFlasher" href="../flasher/" aria-label="Grabar firmware" title="Grabar firmware (local)">
-      <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
       <span class="tip">Grabar firmware &nbsp;<b>local</b></span>
     </a>
     <a class="railbtn" id="btnDocs" href="docs.html" target="_blank" rel="noopener" aria-label="Documentación" title="Documentación">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>
       <span class="tip">Documentación &nbsp;<b>F1</b></span>
     </a>
   </nav>
@@ -216,42 +216,98 @@
     "ESC","ESCAPE","INSERT","TAB","CAPSLOCK","SPACE"
   ]);
   var MODS = new Set(["CTRL","CONTROL","SHIFT","ALT","GUI","WINDOWS"]);
-  function isKeyTok(t){ if(t.length===1) return true; if(KEYS.has(t)) return true; return /^F([1-9]|1[0-2])$/.test(t); }
+  function isKeyTok(t){
+    if(t.length===1){ return true; }
+    if(KEYS.has(t)){ return true; }
+    return /^F([1-9]|1[0-2])$/.test(t);
+  }
 
   function firstToken(t){ var m=t.match(/^[^\s]+/); return m?m[0]:""; }
-  function startsWith(t,kw){ if(t===kw) return true; var c=t.charAt(kw.length); return t.startsWith(kw) && (c===" "||c==="\t"||c==="("); }
-  function funcNameOf(t){ var p=t.slice(8).trim(), name=""; for(var i=0;i<p.length;i++){ var ch=p[i]; if(/[A-Za-z0-9_]/.test(ch)) name+=ch; else break; } return name; }
+  function startsWith(t,kw){
+    if(t===kw){ return true; }
+    var c=t.charAt(kw.length);
+    return t.startsWith(kw) && (c===" "||c==="\t"||c==="(");
+  }
+  // Prefijo identificador: letras, digitos y '_' desde el inicio (sin backtracking).
+  function identOf(s){ var m=/^[A-Za-z0-9_]*/.exec(s); return m?m[0]:""; }
+  function funcNameOf(t){ return identOf(t.slice(8).trim()); }
   function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
+  function collectUsed(t,used){
+    var re=/\$([A-Za-z_][A-Za-z0-9_]*)/g, m;
+    while((m=re.exec(t))){ used.add(m[1]); }
+  }
 
+  // ---- Evaluador de expresiones (precedencia por niveles izq-asociativos) ----
   function evalExpr(expr, vars, undef){
     var s=expr||"", i=0;
-    function skip(){ while(s[i]===" "||s[i]==="\t") i++; }
+    function skip(){ while(s[i]===" "||s[i]==="\t"){ i++; } }
+    function readWord(){ var n=""; while(i<s.length && /[A-Za-z0-9_]/.test(s[i])){ n+=s[i++]; } return n; }
+    function readVar(){
+      i++;                                   // consume '$'
+      var n=readWord();
+      if(has(vars,n)){ return Math.trunc(vars[n]); }
+      if(undef){ undef.add(n); }
+      return 0;
+    }
+    function readNumber(){
+      var num="";
+      while(i<s.length && /[0-9]/.test(s[i])){ num+=s[i++]; }
+      return num===""?0:Number.parseInt(num,10);
+    }
     function primary(){
       skip();
-      if(s[i]==="("){ i++; var v=orE(); skip(); if(s[i]===")") i++; return v; }
-      if(s[i]==="$"){ i++; var n=""; while(i<s.length && /[A-Za-z0-9_]/.test(s[i])) n+=s[i++];
-        if(has(vars,n)) return vars[n]|0; if(undef) undef.add(n); return 0; }
+      if(s[i]==="("){ i++; var v=orE(); skip(); if(s[i]===")"){ i++; } return v; }
+      if(s[i]==="$"){ return readVar(); }
       if(s.substr(i,4)==="TRUE"){ i+=4; return 1; }
       if(s.substr(i,5)==="FALSE"){ i+=5; return 0; }
-      var num=""; while(i<s.length && /[0-9]/.test(s[i])) num+=s[i++]; return num===""?0:parseInt(num,10);
+      return readNumber();
     }
-    function unary(){ skip(); if(s[i]==="-"){i++;return -unary();} if(s[i]==="!"){i++;return unary()?0:1;} return primary(); }
-    function mul(){ var v=unary(); for(;;){ skip();
-      if(s[i]==="*"){i++; v=Math.trunc(v*unary());}
-      else if(s[i]==="/"){i++; var d=unary(); v=d?Math.trunc(v/d):0;}
-      else if(s[i]==="%"){i++; var d2=unary(); v=d2?(v%d2):0;}
-      else break;} return v; }
-    function add(){ var v=mul(); for(;;){ skip(); if(s[i]==="+"){i++; v+=mul();} else if(s[i]==="-"){i++; v-=mul();} else break;} return v; }
-    function cmp(){ var v=add(); for(;;){ skip();
-      if(s.substr(i,2)==="=="){i+=2; v=(v===add())?1:0;}
-      else if(s.substr(i,2)==="!="){i+=2; v=(v!==add())?1:0;}
-      else if(s.substr(i,2)==="<="){i+=2; v=(v<=add())?1:0;}
-      else if(s.substr(i,2)===">="){i+=2; v=(v>=add())?1:0;}
-      else if(s[i]==="<"){i++; v=(v<add())?1:0;}
-      else if(s[i]===">"){i++; v=(v>add())?1:0;}
-      else break;} return v; }
-    function andE(){ var v=cmp(); for(;;){ skip(); if(s.substr(i,2)==="&&"){i+=2; var r=cmp(); v=(v&&r)?1:0;} else break;} return v; }
-    function orE(){ var v=andE(); for(;;){ skip(); if(s.substr(i,2)==="||"){i+=2; var r2=andE(); v=(v||r2)?1:0;} else break;} return v; }
+    function unary(){
+      skip();
+      if(s[i]==="-"){ i++; return -unary(); }
+      if(s[i]==="!"){ i++; return unary()?0:1; }
+      return primary();
+    }
+    // Intenta casar uno de los operadores (token mas largo primero) en la posicion i.
+    function matchOp(ops){
+      for(var k=0;k<ops.length;k++){
+        var op=ops[k][0];
+        if(s.substr(i,op.length)===op){ i+=op.length; return ops[k][1]; }
+      }
+      return null;
+    }
+    // Construye un nivel izq-asociativo sobre 'sub' con la tabla de operadores 'ops'.
+    function level(sub, ops){
+      return function(){
+        var v=sub();
+        for(;;){
+          skip();
+          var fn=matchOp(ops);
+          if(!fn){ break; }
+          v=fn(v, sub());
+        }
+        return v;
+      };
+    }
+    var mul=level(unary, [
+      ["*", function(a,b){ return Math.trunc(a*b); }],
+      ["/", function(a,b){ return b?Math.trunc(a/b):0; }],
+      ["%", function(a,b){ return b?(a%b):0; }]
+    ]);
+    var add=level(mul, [
+      ["+", function(a,b){ return a+b; }],
+      ["-", function(a,b){ return a-b; }]
+    ]);
+    var cmp=level(add, [
+      ["==", function(a,b){ return a===b?1:0; }],
+      ["!=", function(a,b){ return a!==b?1:0; }],
+      ["<=", function(a,b){ return a<=b?1:0; }],
+      [">=", function(a,b){ return a>=b?1:0; }],
+      ["<",  function(a,b){ return a<b?1:0; }],
+      [">",  function(a,b){ return a>b?1:0; }]
+    ]);
+    var andE=level(cmp, [["&&", function(a,b){ return (a&&b)?1:0; }]]);
+    var orE=level(andE, [["||", function(a,b){ return (a||b)?1:0; }]]);
     return orE();
   }
 
@@ -259,88 +315,194 @@
     var raw=src.split(/\r?\n/), lines=[], inBlock=false;
     for(var k=0;k<raw.length;k++){
       var t=raw[k].trim(), n=k+1;
-      if(inBlock){ if(startsWith(t,"END_REM")) inBlock=false; continue; }
-      if(t==="") continue;
+      if(inBlock){ if(startsWith(t,"END_REM")){ inBlock=false; } continue; }
+      if(t===""){ continue; }
       if(startsWith(t,"REM_BLOCK")){ inBlock=true; continue; }
-      if(startsWith(t,"REM")) continue;
+      if(startsWith(t,"REM")){ continue; }
       lines.push({n:n,text:t});
     }
     return lines;
   }
 
-  function collectUsed(t,used){ var re=/\$([A-Za-z_][A-Za-z0-9_]*)/g, m; while((m=re.exec(t))) used.add(m[1]); }
+  // ---- Fase 1: empareja bloques (IF/WHILE/FUNCTION) y rellena 'maps' ----
+  // Cada manejador recibe el estado 'bs' compartido y la linea actual.
+  var BLOCK={
+    IF:function(bs,t,n,idx){
+      if(!/THEN\s*$/.test(t)){ bs.warnings.push({n:n,msg:"IF sin THEN al final de la linea"}); }
+      bs.stack.push({type:"IF",idx:idx,elseIdx:-1});
+    },
+    ELSE:function(bs,t,n,idx){
+      var top=bs.stack[bs.stack.length-1];
+      if(!top||top.type!=="IF"){ bs.errors.push({n:n,msg:"ELSE sin un IF abierto"}); return; }
+      top.elseIdx=idx; bs.maps.ifElse[top.idx]=idx;
+    },
+    END_IF:function(bs,t,n,idx){
+      var o=bs.stack.pop();
+      if(!o||o.type!=="IF"){ bs.errors.push({n:n,msg:"END_IF sin un IF abierto"}); return; }
+      bs.maps.ifEnd[o.idx]=idx;
+      if(o.elseIdx>=0){ bs.maps.elseEnd[o.elseIdx]=idx; }
+    },
+    WHILE:function(bs,t,n,idx){
+      bs.stack.push({type:"WHILE",idx:idx});
+      bs.curWhile++;
+      if(bs.curWhile>bs.maxWhile){ bs.maxWhile=bs.curWhile; }
+    },
+    END_WHILE:function(bs,t,n,idx){
+      var o=bs.stack.pop();
+      if(!o||o.type!=="WHILE"){ bs.errors.push({n:n,msg:"END_WHILE sin un WHILE abierto"}); return; }
+      bs.maps.whileEnd[o.idx]=idx; bs.maps.whileStart[idx]=o.idx; bs.curWhile--;
+    },
+    FUNCTION:function(bs,t,n,idx){
+      var name=funcNameOf(t);
+      if(!name){ bs.errors.push({n:n,msg:"FUNCTION sin nombre"}); }
+      if(bs.maps.funcName[name]!==undefined){ bs.warnings.push({n:n,msg:"funcion '"+name+"' definida mas de una vez"}); }
+      bs.maps.funcName[name]=idx;
+      bs.stack.push({type:"FUNCTION",idx:idx,name:name});
+    },
+    END_FUNCTION:function(bs,t,n,idx){
+      var o=bs.stack.pop();
+      if(!o||o.type!=="FUNCTION"){ bs.errors.push({n:n,msg:"END_FUNCTION sin un FUNCTION abierto"}); return; }
+      bs.maps.funcEnd[o.idx]=idx;
+    }
+  };
+  function scanBlocks(lines){
+    var bs={ maps:{ifElse:{},ifEnd:{},elseEnd:{},whileEnd:{},whileStart:{},funcEnd:{},funcName:{}},
+      errors:[], warnings:[], stack:[], maxWhile:0, curWhile:0 };
+    for(var idx=0;idx<lines.length;idx++){
+      var t=lines[idx].text, h=BLOCK[firstToken(t)];
+      if(h){ h(bs, t, lines[idx].n, idx); }
+    }
+    for(var s0=0;s0<bs.stack.length;s0++){ bs.errors.push({n:lines[bs.stack[s0].idx].n,msg:"bloque "+bs.stack[s0].type+" sin cerrar"}); }
+    return {maps:bs.maps, errors:bs.errors, warnings:bs.warnings, maxWhile:bs.maxWhile};
+  }
+
+  // ---- Fase 2: variables declaradas/usadas y teclas/comandos desconocidos ----
+  var CTRL_TOKENS=["IF","ELSE","END_IF","WHILE","END_WHILE","FUNCTION","END_FUNCTION"];
+  function assignLine(t,n,declared,used,errors){
+    var eq=t.indexOf("=");
+    if(eq<0){ errors.push({n:n,msg:"asignacion sin '=' : "+t}); return; }
+    declared.add(identOf(t.slice(1,eq).trim()));
+    collectUsed(t.slice(eq+1),used);
+  }
+  function varLine(t,n,declared,used,errors){
+    var rest=t.slice(3).trim(), eqp=rest.indexOf("=");
+    if(eqp<0){ errors.push({n:n,msg:"VAR sin '=' : "+t}); return; }
+    var nm=rest.slice(0,eqp).trim();
+    if(nm.charAt(0)==="$"){ nm=nm.slice(1); }
+    declared.add(identOf(nm));
+    collectUsed(rest.slice(eqp+1),used);
+  }
+  function checkKeys(t,n,errors){
+    var toks=t.split(/\s+/);
+    for(var ti=0;ti<toks.length;ti++){
+      if(!isKeyTok(toks[ti])){ errors.push({n:n,msg:"comando o tecla desconocida: '"+toks[ti]+"'"}); }
+    }
+  }
+  function classifyLine(line, maps, declared, used, errors){
+    var t=line.text, n=line.n, tok=firstToken(t);
+    if(CTRL_TOKENS.indexOf(tok)>=0){ collectUsed(t,used); return; }
+    if(tok.charAt(0)==="$"){ assignLine(t,n,declared,used,errors); return; }
+    if(tok==="VAR"){ varLine(t,n,declared,used,errors); return; }
+    if(tok==="STRING"||tok==="STRINGLN"){ collectUsed(t,used); return; }
+    if(tok==="DELAY"||tok==="DEFAULTDELAY"||tok==="DEFAULT_DELAY"||tok==="REPEAT"){ collectUsed(t,used); return; }
+    var clean=tok.replace(/\(\)$/,"");
+    if(maps.funcName[clean]!==undefined && t.slice(tok.length).trim()===""){ return; }
+    checkKeys(t,n,errors);
+  }
+  function scanSymbols(lines, maps){
+    var declared=new Set(), used=new Set(), errors=[], warnings=[];
+    for(var idx=0;idx<lines.length;idx++){ classifyLine(lines[idx], maps, declared, used, errors); }
+    used.forEach(function(u){
+      if(!declared.has(u)){ warnings.push({n:0,msg:"variable $"+u+" se usa pero nunca se asigna (valdra 0)"}); }
+    });
+    return {declared:declared, used:used, errors:errors, warnings:warnings};
+  }
 
   function analyze(src){
     var rawLines=src.split(/\r?\n/), lines=preprocess(src);
-    var errors=[], warnings=[];
-    var maps={ifElse:{},ifEnd:{},elseEnd:{},whileEnd:{},whileStart:{},funcEnd:{},funcName:{}};
-    var stack=[], maxWhile=0, curWhile=0, idx, t, n, tok;
-    for(idx=0;idx<lines.length;idx++){
-      t=lines[idx].text; n=lines[idx].n; tok=firstToken(t);
-      if(tok==="IF"){ if(!/THEN\s*$/.test(t)) warnings.push({n:n,msg:"IF sin THEN al final de la linea"}); stack.push({type:"IF",idx:idx,elseIdx:-1}); }
-      else if(tok==="ELSE"){ var top=stack[stack.length-1]; if(!top||top.type!=="IF") errors.push({n:n,msg:"ELSE sin un IF abierto"}); else { top.elseIdx=idx; maps.ifElse[top.idx]=idx; } }
-      else if(tok==="END_IF"){ var t1=stack.pop(); if(!t1||t1.type!=="IF") errors.push({n:n,msg:"END_IF sin un IF abierto"}); else { maps.ifEnd[t1.idx]=idx; if(t1.elseIdx>=0) maps.elseEnd[t1.elseIdx]=idx; } }
-      else if(tok==="WHILE"){ stack.push({type:"WHILE",idx:idx}); curWhile++; if(curWhile>maxWhile) maxWhile=curWhile; }
-      else if(tok==="END_WHILE"){ var t2=stack.pop(); if(!t2||t2.type!=="WHILE") errors.push({n:n,msg:"END_WHILE sin un WHILE abierto"}); else { maps.whileEnd[t2.idx]=idx; maps.whileStart[idx]=t2.idx; curWhile--; } }
-      else if(tok==="FUNCTION"){ var name=funcNameOf(t); if(!name) errors.push({n:n,msg:"FUNCTION sin nombre"}); if(maps.funcName[name]!==undefined) warnings.push({n:n,msg:"funcion '"+name+"' definida mas de una vez"}); maps.funcName[name]=idx; stack.push({type:"FUNCTION",idx:idx,name:name}); }
-      else if(tok==="END_FUNCTION"){ var t3=stack.pop(); if(!t3||t3.type!=="FUNCTION") errors.push({n:n,msg:"END_FUNCTION sin un FUNCTION abierto"}); else maps.funcEnd[t3.idx]=idx; }
-    }
-    for(var s0=0;s0<stack.length;s0++) errors.push({n:lines[stack[s0].idx].n,msg:"bloque "+stack[s0].type+" sin cerrar"});
-
-    var declared=new Set(), used=new Set();
-    var CTRL=["IF","ELSE","END_IF","WHILE","END_WHILE","FUNCTION","END_FUNCTION"];
-    for(idx=0;idx<lines.length;idx++){
-      t=lines[idx].text; n=lines[idx].n; tok=firstToken(t);
-      if(CTRL.indexOf(tok)>=0){ collectUsed(t,used); continue; }
-      if(tok.charAt(0)==="$"){ var eq=t.indexOf("="); if(eq<0){ errors.push({n:n,msg:"asignacion sin '=' : "+t}); } else { declared.add(t.slice(1,eq).trim().replace(/[^A-Za-z0-9_].*$/,"")); collectUsed(t.slice(eq+1),used); } continue; }
-      if(tok==="VAR"){ var rest=t.slice(3).trim(), eqp=rest.indexOf("="); if(eqp<0) errors.push({n:n,msg:"VAR sin '=' : "+t}); else { var nm=rest.slice(0,eqp).trim(); if(nm.charAt(0)==="$") nm=nm.slice(1); declared.add(nm.replace(/[^A-Za-z0-9_].*$/,"")); collectUsed(rest.slice(eqp+1),used); } continue; }
-      if(tok==="STRING"||tok==="STRINGLN"){ collectUsed(t,used); continue; }
-      if(tok==="DELAY"||tok==="DEFAULTDELAY"||tok==="DEFAULT_DELAY"||tok==="REPEAT"){ collectUsed(t,used); continue; }
-      var clean=tok.replace(/\(\)$/,""); var r2=t.slice(tok.length).trim();
-      if(maps.funcName[clean]!==undefined && r2===""){ continue; }
-      var toks=t.split(/\s+/);
-      for(var ti=0;ti<toks.length;ti++){ if(!isKeyTok(toks[ti])){ errors.push({n:n,msg:"comando o tecla desconocida: '"+toks[ti]+"'"}); } }
-    }
-    used.forEach(function(u){ if(!declared.has(u)) warnings.push({n:0,msg:"variable $"+u+" se usa pero nunca se asigna (valdra 0)"}); });
-    rawLines.forEach(function(l,k){ if(l.length>LINE_MAX) warnings.push({n:k+1,msg:"linea de "+l.length+" caracteres (el lector trunca a "+LINE_MAX+")"}); });
-    if(declared.size>MAX_VARS) warnings.push({n:0,msg:"usas "+declared.size+" variables (la version con interprete permitia "+MAX_VARS+"; al compilar ya no es limite)"});
-    if(maxWhile>LOOP_DEPTH) warnings.push({n:0,msg:"anidas "+maxWhile+" WHILE (al compilar ya no es limite del micro)"});
-
-    return {lines:lines,maps:maps,errors:errors,warnings:warnings,stats:{vars:declared.size,whileDepth:maxWhile,funcs:Object.keys(maps.funcName).length}};
+    var b=scanBlocks(lines), s=scanSymbols(lines, b.maps);
+    var errors=b.errors.concat(s.errors);
+    var warnings=b.warnings.concat(s.warnings);
+    rawLines.forEach(function(l,k){
+      if(l.length>LINE_MAX){ warnings.push({n:k+1,msg:"linea de "+l.length+" caracteres (el lector trunca a "+LINE_MAX+")"}); }
+    });
+    if(s.declared.size>MAX_VARS){ warnings.push({n:0,msg:"usas "+s.declared.size+" variables (la version con interprete permitia "+MAX_VARS+"; al compilar ya no es limite)"}); }
+    if(b.maxWhile>LOOP_DEPTH){ warnings.push({n:0,msg:"anidas "+b.maxWhile+" WHILE (al compilar ya no es limite del micro)"}); }
+    return {lines:lines, maps:b.maps, errors:errors, warnings:warnings,
+      stats:{vars:s.declared.size, whileDepth:b.maxWhile, funcs:Object.keys(b.maps.funcName).length}};
   }
 
-  // Motor de ejecucion compartido. h = {type(str), keys(arr), delay(ms)}
-  function run(ana, h){
-    var lines=ana.lines, maps=ana.maps, vars={}, dd=0, pc=0, steps=0, MAX=200000, cs=[], prev=-1, trunc=false;
-    function doSimple(t){
-      var tok=firstToken(t);
-      if(tok==="STRING"||tok==="STRINGLN"){
-        var a=t.slice(tok.length); if(a[0]===" "||a[0]==="\t") a=a.slice(1);
-        a=a.replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g,function(m,n){ return has(vars,n)?vars[n]:0; });
-        h.type(a); if(tok==="STRINGLN") h.keys(["ENTER"]); if(dd>0) h.delay(dd); return;
+  // ---- Motor de ejecucion compartido. h = {type(str), keys(arr), delay(ms)} ----
+  // Una accion "plana" (texto, teclas, delay o asignacion). ctx lleva el estado.
+  function emitString(ctx, t, tok){
+    var a=t.slice(tok.length);
+    if(a[0]===" "||a[0]==="\t"){ a=a.slice(1); }
+    a=a.replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, function(m,n){ return has(ctx.vars,n)?ctx.vars[n]:0; });
+    ctx.h.type(a);
+    if(tok==="STRINGLN"){ ctx.h.keys(["ENTER"]); }
+    if(ctx.dd>0){ ctx.h.delay(ctx.dd); }
+  }
+  function assignVarLine(ctx, t){
+    var r=t.slice(3).trim(), eq2=r.indexOf("=");
+    if(eq2<0){ return; }
+    var n2=r.slice(0,eq2).trim();
+    if(n2.charAt(0)==="$"){ n2=n2.slice(1); }
+    ctx.vars[n2]=Math.trunc(evalExpr(r.slice(eq2+1),ctx.vars,null));
+  }
+  function runLine(ctx, t){
+    var tok=firstToken(t);
+    if(tok==="STRING"||tok==="STRINGLN"){ emitString(ctx, t, tok); return; }
+    if(tok.charAt(0)==="$"){
+      var eq=t.indexOf("=");
+      if(eq>=0){ ctx.vars[t.slice(1,eq).trim()]=Math.trunc(evalExpr(t.slice(eq+1),ctx.vars,null)); }
+      return;
+    }
+    if(tok==="VAR"){ assignVarLine(ctx, t); return; }
+    if(tok==="DELAY"){ ctx.h.delay(evalExpr(t.slice(tok.length).trim(),ctx.vars,null)); return; }
+    if(tok==="DEFAULTDELAY"||tok==="DEFAULT_DELAY"){ ctx.dd=evalExpr(t.slice(tok.length).trim(),ctx.vars,null); return; }
+    ctx.h.keys(t.split(/\s+/));
+    if(ctx.dd>0){ ctx.h.delay(ctx.dd); }
+  }
+  // Saltos de control: cada uno devuelve el nuevo pc.
+  var CTRL={
+    IF:function(ctx,t,pc){
+      var c=t.slice(2).trim().replace(/THEN\s*$/,"").trim();
+      if(evalExpr(c,ctx.vars,null)){ return pc+1; }
+      return ctx.maps.ifElse[pc]!==undefined ? ctx.maps.ifElse[pc]+1 : ctx.maps.ifEnd[pc]+1;
+    },
+    ELSE:function(ctx,t,pc){ return ctx.maps.elseEnd[pc]+1; },
+    END_IF:function(ctx,t,pc){ return pc+1; },
+    WHILE:function(ctx,t,pc){
+      if(evalExpr(t.slice(5).trim(),ctx.vars,null)){ return pc+1; }
+      return ctx.maps.whileEnd[pc]+1;
+    },
+    END_WHILE:function(ctx,t,pc){ return ctx.maps.whileStart[pc]; },
+    FUNCTION:function(ctx,t,pc){ return ctx.maps.funcEnd[pc]+1; },
+    END_FUNCTION:function(ctx,t,pc){ return ctx.cs.length?ctx.cs.pop():pc+1; },
+    REPEAT:function(ctx,t,pc){
+      var rn=evalExpr(t.slice(6).trim(),ctx.vars,null);
+      if(ctx.prev>=0){
+        for(var k=0;k<rn;k++){
+          if(++ctx.steps>ctx.MAX){ ctx.trunc=true; break; }
+          runLine(ctx, ctx.lines[ctx.prev].text);
+        }
       }
-      if(tok.charAt(0)==="$"){ var eq=t.indexOf("="); if(eq>=0){ var n1=t.slice(1,eq).trim(); vars[n1]=evalExpr(t.slice(eq+1),vars,null)|0; } return; }
-      if(tok==="VAR"){ var r=t.slice(3).trim(), eq2=r.indexOf("="); if(eq2>=0){ var n2=r.slice(0,eq2).trim(); if(n2.charAt(0)==="$") n2=n2.slice(1); vars[n2]=evalExpr(r.slice(eq2+1),vars,null)|0; } return; }
-      if(tok==="DELAY"){ h.delay(evalExpr(t.slice(tok.length).trim(),vars,null)); return; }
-      if(tok==="DEFAULTDELAY"||tok==="DEFAULT_DELAY"){ dd=evalExpr(t.slice(tok.length).trim(),vars,null); return; }
-      var toks=t.split(/\s+/); h.keys(toks); if(dd>0) h.delay(dd);
+      return pc+1;
     }
-    while(pc<lines.length){
-      if(++steps>MAX){ trunc=true; break; }
-      var t=lines[pc].text, tok=firstToken(t);
-      if(tok==="IF"){ var c=t.slice(2).trim().replace(/THEN\s*$/,"").trim(); if(evalExpr(c,vars,null)) pc++; else pc=(maps.ifElse[pc]!==undefined?maps.ifElse[pc]+1:maps.ifEnd[pc]+1); continue; }
-      if(tok==="ELSE"){ pc=maps.elseEnd[pc]+1; continue; }
-      if(tok==="END_IF"){ pc++; continue; }
-      if(tok==="WHILE"){ if(evalExpr(t.slice(5).trim(),vars,null)) pc++; else pc=maps.whileEnd[pc]+1; continue; }
-      if(tok==="END_WHILE"){ pc=maps.whileStart[pc]; continue; }
-      if(tok==="FUNCTION"){ pc=maps.funcEnd[pc]+1; continue; }
-      if(tok==="END_FUNCTION"){ pc=cs.length?cs.pop():pc+1; continue; }
-      if(tok==="REPEAT"){ var rn=evalExpr(t.slice(6).trim(),vars,null); if(prev>=0){ for(var k=0;k<rn;k++){ if(++steps>MAX){trunc=true;break;} doSimple(lines[prev].text);} } pc++; continue; }
+  };
+  function run(ana, h){
+    var ctx={ lines:ana.lines, maps:ana.maps, vars:{}, h:h,
+      dd:0, cs:[], prev:-1, steps:0, MAX:200000, trunc:false };
+    var pc=0;
+    while(pc<ctx.lines.length){
+      if(++ctx.steps>ctx.MAX){ ctx.trunc=true; break; }
+      var t=ctx.lines[pc].text, tok=firstToken(t), ctrl=CTRL[tok];
+      if(ctrl){ pc=ctrl(ctx,t,pc); continue; }
       var clean=tok.replace(/\(\)$/,""), rest=t.slice(tok.length).trim();
-      if(maps.funcName[clean]!==undefined && rest===""){ cs.push(pc+1); pc=maps.funcName[clean]+1; continue; }
-      doSimple(t); prev=pc; pc++;
+      if(ctx.maps.funcName[clean]!==undefined && rest===""){ ctx.cs.push(pc+1); pc=ctx.maps.funcName[clean]+1; continue; }
+      runLine(ctx, t); ctx.prev=pc; pc++;
     }
-    return {vars:vars,trunc:trunc};
+    return {vars:ctx.vars, trunc:ctx.trunc};
   }
 
   // simulate(ana, opts). opts.jitter = {delayAmp, keyAmp, delayMin} refleja la
@@ -363,11 +525,18 @@
         }
       },
       keys:function(toks){
-        if(toks.length===1){ var k=toks[0];
-          if(k==="ENTER") out+="\n"; else if(k==="SPACE") out+=" "; else if(k==="TAB") out+="\t";
-          else if(k.length===1) out+=k; else log.push("[tecla "+k+"]");
-        } else { var hasMod=toks.some(function(x){return MODS.has(x);});
-          if(hasMod) log.push("[combo "+toks.join("+")+"]"); else toks.forEach(function(k){ H.keys([k]); }); }
+        if(toks.length===1){
+          var k=toks[0];
+          if(k==="ENTER"){ out+="\n"; }
+          else if(k==="SPACE"){ out+=" "; }
+          else if(k==="TAB"){ out+="\t"; }
+          else if(k.length===1){ out+=k; }
+          else { log.push("[tecla "+k+"]"); }
+        } else {
+          var hasMod=toks.some(function(x){ return MODS.has(x); });
+          if(hasMod){ log.push("[combo "+toks.join("+")+"]"); }
+          else { toks.forEach(function(k){ H.keys([k]); }); }
+        }
       },
       delay:function(ms){
         if(j && j.delayAmp>0){
@@ -386,10 +555,13 @@
 
   function compile(src){
     var ana=analyze(src);
-    if(ana.errors.length) return {errors:ana.errors, warnings:ana.warnings, output:null};
+    if(ana.errors.length){ return {errors:ana.errors, warnings:ana.warnings, output:null}; }
     var outLines=[];
     var H={
-      type:function(s){ if(s.length===0){ outLines.push("T "); return; } for(var i=0;i<s.length;i+=CHUNK) outLines.push("T "+s.slice(i,i+CHUNK)); },
+      type:function(s){
+        if(s.length===0){ outLines.push("T "); return; }
+        for(var i=0;i<s.length;i+=CHUNK){ outLines.push("T "+s.slice(i,i+CHUNK)); }
+      },
       keys:function(toks){ outLines.push("K "+toks.join(" ")); },
       delay:function(ms){ outLines.push("D "+ms); }
     };
@@ -404,7 +576,7 @@
   }
 
   var api={ analyze:analyze, run:run, simulate:simulate, compile:compile, evalExpr:evalExpr, MODS:MODS, KEYS:KEYS, LINE_MAX:LINE_MAX };
-  if(typeof module!=="undefined" && module.exports) module.exports=api;
+  if(typeof module!=="undefined" && module.exports){ module.exports=api; }
   root.DuckyEngine=api;
 })(typeof window!=="undefined"?window:globalThis);
 
@@ -481,15 +653,15 @@ function toast(txt){
 function validar(){
   showRes(); clearRes();
   var a = E.analyze(editor.value);
-  if(!a.errors.length) add(msg("ok","&#10004; Sin errores. Variables: <b>"+a.stats.vars+"</b> &middot; funciones: <b>"+a.stats.funcs+"</b> &middot; WHILE anidados: <b>"+a.stats.whileDepth+"</b>"));
+  if(!a.errors.length){ add(msg("ok","&#10004; Sin errores. Variables: <b>"+a.stats.vars+"</b> &middot; funciones: <b>"+a.stats.funcs+"</b> &middot; WHILE anidados: <b>"+a.stats.whileDepth+"</b>")); }
   a.errors.forEach(function(e){ add(msg("err","&#10006; "+loc(e.n)+esc(e.msg))); });
   a.warnings.forEach(function(w){ add(msg("warn","&#9650; "+loc(w.n)+esc(w.msg))); });
 }
 
 function getJitterOpts(){
-  if(!$("chkJitter").checked) return undefined;
-  var d=parseInt($("jitDelay").value,10); if(isNaN(d)||d<0) d=0;
-  var k=parseInt($("jitKey").value,10); if(isNaN(k)||k<0) k=0;
+  if(!$("chkJitter").checked){ return undefined; }
+  var d=Number.parseInt($("jitDelay").value,10); if(Number.isNaN(d)||d<0){ d=0; }
+  var k=Number.parseInt($("jitKey").value,10); if(Number.isNaN(k)||k<0){ k=0; }
   return {jitter:{delayAmp:d, keyAmp:k, delayMin:0}};
 }
 function secs(ms){ return (ms/1000).toFixed(1).replace(".",",")+" s"; }
@@ -554,7 +726,7 @@ async function saveTxt(output){
 
 function descargar(){
   var out = compilar();
-  if(out) saveTxt(out);
+  if(out){ saveTxt(out); }
 }
 function copiarFuente(){ navigator.clipboard.writeText(editor.value).then(function(){ toast("Fuente copiada"); }, function(){ toast("No se pudo copiar"); }); }
 function ejemplo(){ editor.value=EXAMPLE; updateStats(); toast("Ejemplo cargado"); }
