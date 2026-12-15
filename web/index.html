@@ -59,6 +59,11 @@
   textarea{flex:1;width:100%;border:0;resize:none;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86rem;background:var(--code-bg);color:var(--code-ink);line-height:1.55;tab-size:2}
   textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
   .stats{padding:8px 14px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap}
+  .jitter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+  .jitter label.chk{display:flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer}
+  .jitter .jnum{width:58px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:5px;padding:2px 5px;font:inherit}
+  .jitter .jnum:disabled{opacity:.45}
+  .jitter .jnote{margin-left:auto;font-style:italic;opacity:.8}
   .tabs{display:flex;gap:4px;padding:8px 14px 0}
   .tabs button{font:inherit;font-size:.82rem;padding:6px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-bottom:2px solid transparent;border-radius:6px 6px 0 0;cursor:pointer}
   .tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
@@ -175,6 +180,12 @@
         <h2>main.ducky <span class="fn">Ctrl+Enter compila &middot; Alt+Enter simula</span></h2>
         <textarea id="editor" spellcheck="false" aria-label="Editor de script"></textarea>
         <div class="stats" id="stats"></div>
+        <div class="jitter" id="jitterBar">
+          <label class="chk"><input type="checkbox" id="chkJitter"> Previsualizar jitter</label>
+          <span>D &plusmn;<input type="number" id="jitDelay" class="jnum" min="0" step="10" value="120" disabled aria-label="Amplitud de jitter para DELAY (ms)"> ms</span>
+          <span>teclas 0&ndash;<input type="number" id="jitKey" class="jnum" min="0" step="5" value="40" disabled aria-label="Jitter entre teclas (ms)"> ms</span>
+          <span class="jnote">solo simulación · el compilado no cambia</span>
+        </div>
       </section>
 
       <section class="card">
@@ -332,10 +343,25 @@
     return {vars:vars,trunc:trunc};
   }
 
-  function simulate(ana){
-    var out="", log=[];
+  // simulate(ana, opts). opts.jitter = {delayAmp, keyAmp, delayMin} refleja la
+  // variación aleatoria que el FIRMWARE aplicaría en ejecución (previsualización,
+  // para validar antes de flashear). No afecta a compile(): el .txt no cambia.
+  function simulate(ana, opts){
+    opts = opts || {};
+    var j = opts.jitter || null;
+    var out="", log=[], tMin=0, tMax=0;
+    function floorMin(v){ var m=(j&&j.delayMin)||0; return v<m?m:v; }
     var H={
-      type:function(s){ out+=s; log.push("STRING "+JSON.stringify(s)); },
+      type:function(s){
+        out+=s;
+        if(j && j.keyAmp>0 && s.length>0){
+          var hi=s.length*j.keyAmp;            // 0..len*keyAmp ms añadidos entre teclas
+          tMax+=hi;
+          log.push("STRING "+JSON.stringify(s)+"  (+ teclas 0.."+hi+" ms)");
+        } else {
+          log.push("STRING "+JSON.stringify(s));
+        }
+      },
       keys:function(toks){
         if(toks.length===1){ var k=toks[0];
           if(k==="ENTER") out+="\n"; else if(k==="SPACE") out+=" "; else if(k==="TAB") out+="\t";
@@ -343,9 +369,19 @@
         } else { var hasMod=toks.some(function(x){return MODS.has(x);});
           if(hasMod) log.push("[combo "+toks.join("+")+"]"); else toks.forEach(function(k){ H.keys([k]); }); }
       },
-      delay:function(ms){ log.push("DELAY "+ms+" ms"); }
+      delay:function(ms){
+        if(j && j.delayAmp>0){
+          var lo=floorMin(ms-j.delayAmp), hi=floorMin(ms+j.delayAmp);
+          tMin+=lo; tMax+=hi;
+          log.push("DELAY "+ms+" ms  (jitter ±"+j.delayAmp+" → "+lo+".."+hi+" ms)");
+        } else {
+          tMin+=ms; tMax+=ms;
+          log.push("DELAY "+ms+" ms");
+        }
+      }
     };
-    var r=run(ana,H); return {out:out,log:log,trunc:r.trunc,vars:r.vars};
+    var r=run(ana,H);
+    return {out:out,log:log,trunc:r.trunc,vars:r.vars,timeMin:tMin,timeMax:tMax,jitter:!!j};
   }
 
   function compile(src){
@@ -450,12 +486,23 @@ function validar(){
   a.warnings.forEach(function(w){ add(msg("warn","&#9650; "+loc(w.n)+esc(w.msg))); });
 }
 
+function getJitterOpts(){
+  if(!$("chkJitter").checked) return undefined;
+  var d=parseInt($("jitDelay").value,10); if(isNaN(d)||d<0) d=0;
+  var k=parseInt($("jitKey").value,10); if(isNaN(k)||k<0) k=0;
+  return {jitter:{delayAmp:d, keyAmp:k, delayMin:0}};
+}
+function secs(ms){ return (ms/1000).toFixed(1).replace(".",",")+" s"; }
+
 function simular(){
   showRes(); clearRes();
   var a = E.analyze(editor.value);
   if(a.errors.length){ add(msg("err","&#10006; Corrige los errores antes de simular ("+a.errors.length+").")); a.errors.forEach(function(e){ add(msg("err",loc(e.n)+esc(e.msg))); }); return; }
-  var r = E.simulate(a);
+  var r = E.simulate(a, getJitterOpts());
   add(r.trunc ? msg("warn","&#9650; La simulacion se detuvo por limite de pasos: revisa bucles que no terminan.") : msg("ok","&#10004; Simulacion completada."));
+  if(r.jitter){
+    add(msg("ok","&#9201; Con jitter, el tiempo estimado de ejecucion va de <b>"+secs(r.timeMin)+"</b> a <b>"+secs(r.timeMax)+"</b>. <i>Es una previsualizacion: el firmware sortea un valor nuevo en cada arranque. El .txt compilado no cambia.</i>"));
+  }
   var h=document.createElement("div"); h.innerHTML="<h3 style='margin:12px 0 6px'>Pantalla (texto que se escribiria)</h3>"; add(h);
   var pre=document.createElement("pre"); pre.className="screen"; pre.textContent=r.out||"(sin texto)"; add(pre);
   var vk=Object.keys(r.vars);
@@ -526,6 +573,11 @@ $("btnDescargar").onclick=descargar;
 $("btnCopiar").onclick=copiarFuente;
 $("btnEjemplo").onclick=ejemplo;
 $("btnLimpiar").onclick=limpiar;
+
+/* ---- Previsualizacion de jitter (solo simulador) ---- */
+function syncJitter(){ var on=$("chkJitter").checked; $("jitDelay").disabled=!on; $("jitKey").disabled=!on; }
+$("chkJitter").addEventListener("change", function(){ syncJitter(); simular(); });
+syncJitter();
 
 /* ---- Atajos de teclado ---- */
 document.addEventListener("keydown", function(e){

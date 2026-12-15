@@ -243,6 +243,18 @@ D 500</pre>
       <li>En el IDE: <code>Sketch → Export Compiled Binary</code>.</li>
       <li>Abre <a href="../flasher/">la página Grabar firmware</a> y sube <code>rubberducky_reader.ino.hex</code> (el de ~45 KB, <b>no</b> el <code>.with_bootloader.hex</code>).</li>
     </ol>
+    <h3>Variación aleatoria de tiempos (jitter)</h3>
+    <p>El lector añade una pequeña variación aleatoria a los tiempos (cada
+      <code>D</code> y el intervalo entre teclas de un <code>T</code>) para que la
+      cadencia no sea un metrónomo perfecto. Se ajusta con las constantes
+      <code>JITTER_DELAY_MS</code>, <code>JITTER_KEY_MS</code> y
+      <code>DELAY_MIN_MS</code> en <code>rubberducky_reader.ino</code> (ponlas a
+      <code>0</code> para el comportamiento determinista). No cambia el formato ni
+      el <code>1.txt</code>.</p>
+    <p style="color:var(--muted);font-size:.86rem">En el editor, la casilla
+      <b>Previsualizar jitter</b> refleja esa variación en el <b>simulador</b>
+      (rango de tiempos estimado) para validar antes de flashear. El
+      <code>.txt</code> compilado no se ve afectado.</p>
     <div class="note">Uso previsto: equipos propios, laboratorio aislado o pruebas autorizadas por escrito.</div>
   </section>
 

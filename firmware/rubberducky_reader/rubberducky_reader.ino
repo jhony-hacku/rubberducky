@@ -31,6 +31,21 @@
 #define LINE_MAX          256
 #define DELAY_ENUMERACION 2500  // ms para que el host reconozca el teclado
 
+// ===== Variación aleatoria de tiempos (jitter) =====
+// Un teclado humano no pulsa con intervalos constantes. Estas constantes
+// introducen una pequeña variación aleatoria en los tiempos para que la
+// cadencia no sea un metrónomo perfecto.
+//
+//   JITTER_DELAY_MS  amplitud (+/- ms) aplicada a cada D explícito del payload.
+//   JITTER_KEY_MS    pausa aleatoria máxima (0..N ms) entre cada tecla de un texto T.
+//   DELAY_MIN_MS     piso mínimo (ms) de un D tras aplicar la variación (evita negativos).
+//
+// Pon JITTER_DELAY_MS y JITTER_KEY_MS a 0 para recuperar el comportamiento
+// determinista actual (D exacto y texto escrito de golpe con Keyboard.print).
+#define JITTER_DELAY_MS   120
+#define JITTER_KEY_MS     40
+#define DELAY_MIN_MS      0
+
 // ----- Switch de 2 posiciones (opcional, descomentar para usarlo) -----
 // Conexion: un extremo al pin SW_PIN y el otro a GND.
 // Con INPUT_PULLUP:  abierto = HIGH -> 1.txt ;  a GND = LOW -> 2.txt
@@ -42,6 +57,11 @@ bool yaEjecutado = false;
 
 void setup() {
   Serial.begin(9600);
+
+  // Semilla del generador aleatorio con entropía real: sin esto, random()
+  // en AVR produce siempre la misma secuencia. A0 suele quedar flotante
+  // (ruido analógico) y micros() añade variación temporal del arranque.
+  randomSeed(analogRead(A0) ^ micros());
 
   // pinMode(SW_PIN, INPUT_PULLUP);  // descomentar junto con el MODO CON SWITCH
 
@@ -119,6 +139,30 @@ void runFile(const char* nombreArchivo) {
   Serial.println(F("terminado"));
 }
 
+// =========================================================
+//  Tiempos con variación aleatoria (jitter)
+// =========================================================
+
+// Espera 'base' ms con una variación aleatoria de +/- JITTER_DELAY_MS,
+// nunca por debajo de DELAY_MIN_MS (así no se generan valores negativos).
+void delayJitter(long base) {
+  long ms = base;
+  if (JITTER_DELAY_MS > 0) ms += random(-JITTER_DELAY_MS, JITTER_DELAY_MS + 1);
+  if (ms < DELAY_MIN_MS) ms = DELAY_MIN_MS;
+  if (ms > 0) delay(ms);
+}
+
+// Escribe un texto. Con JITTER_KEY_MS == 0 usa el camino rápido de siempre
+// (Keyboard.print de golpe). Con JITTER_KEY_MS > 0 lo teclea carácter a
+// carácter con una pausa aleatoria (0..JITTER_KEY_MS ms) entre teclas.
+void typeText(const char* s) {
+  if (JITTER_KEY_MS <= 0) { Keyboard.print(s); return; }
+  for (const char* c = s; *c; c++) {
+    Keyboard.print(*c);
+    delay(random(0, JITTER_KEY_MS + 1));
+  }
+}
+
 // Ejecuta UNA accion plana. Primer caracter = opcode.
 void ejecutar(char* l) {
   if (l[0] == '\0') return;
@@ -128,11 +172,11 @@ void ejecutar(char* l) {
 
   switch (op) {
     case 'T':                  // texto literal
-      Keyboard.print(p);
+      typeText(p);
       break;
 
     case 'D':                  // delay en ms
-      delay(atol(p));
+      delayJitter(atol(p));
       break;
 
     case 'K': {                // tecla o combo

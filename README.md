@@ -91,6 +91,37 @@ El payload de la SD (`1.txt`) **no cambia**; el layout es solo cosa del firmware
 > PC. Si usas varios idiomas, ten un `.hex` por layout o evita símbolos
 > problemáticos en los `STRING`.
 
+## Variación aleatoria de tiempos (jitter)
+
+Por defecto el lector introduce una pequeña **variación aleatoria** en los
+tiempos para que la cadencia de pulsación no sea un metrónomo perfecto (un
+teclado humano no teclea con intervalos constantes). Esto mejora el realismo en
+pruebas de usabilidad y la fiabilidad en entornos —VM, RDP, ciertos gestores de
+ventanas— que agrupan o descartan eventos demasiado regulares.
+
+Se configura con constantes en `firmware/rubberducky_reader/rubberducky_reader.ino`:
+
+| Constante | Por defecto | Qué hace |
+|-----------|:-----------:|----------|
+| `JITTER_DELAY_MS` | `120` | Amplitud `±ms` aplicada a cada `D` (delay explícito). |
+| `JITTER_KEY_MS` | `40` | Pausa aleatoria máxima (`0..N` ms) entre cada tecla de un texto `T`. |
+| `DELAY_MIN_MS` | `0` | Piso mínimo (ms) de un `D` tras la variación (evita valores negativos). |
+
+- Un `D 500` con `JITTER_DELAY_MS = 120` espera un valor aleatorio en
+  `[380, 620]` ms (nunca por debajo de `DELAY_MIN_MS`).
+- Con `JITTER_KEY_MS > 0` el texto se teclea carácter a carácter con una pausa
+  aleatoria entre teclas; con `0` se escribe de golpe (`Keyboard.print`).
+- **Para desactivarlo** y recuperar el comportamiento determinista anterior, pon
+  `JITTER_DELAY_MS` y `JITTER_KEY_MS` a `0` y vuelve a grabar el firmware.
+
+El generador se siembra en `setup()` con entropía real
+(`randomSeed(analogRead(A0) ^ micros())`); sin eso, `random()` en AVR daría
+siempre la misma secuencia.
+
+> No cambia el formato DuckyFlat ni el `.txt` de la SD: es solo cosa del
+> firmware. Si cambias solo estas constantes, no hace falta regrabar la SD, solo
+> el `.hex`.
+
 ## Notas de versión
 
 Este repo reemplaza el intérprete embebido anterior (que corría dentro del micro)
