@@ -1,0 +1,46 @@
+# DuckyFlat v1 - generado por DuckyScript Studio
+# T=texto (Keyboard.print)  K=teclas/combos  D=delay(ms)  #=comentario
+# Copia este contenido a la SD como 1.txt (o 2.txt para el switch)
+# acciones: 42
+D 800
+K GUI r
+D 150
+D 600
+T notepad
+D 150
+K ENTER
+D 150
+D 1200
+T El total calculado es 11
+K ENTER
+D 150
+T Linea numero 1
+K ENTER
+D 150
+T Linea numero 2
+K ENTER
+D 150
+T Linea numero 3
+K ENTER
+D 150
+T Linea numero 4
+K ENTER
+D 150
+T Linea numero 5
+K ENTER
+D 150
+T El numero 7 es impar
+K ENTER
+D 150
+T   -> Hola desde una funcion
+K ENTER
+D 150
+T   -> Hola desde una funcion
+K ENTER
+D 150
+T   -> Hola desde una funcion
+K ENTER
+D 150
+T FIN DE LA DEMO
+K ENTER
+D 150

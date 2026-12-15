@@ -1,0 +1,36 @@
+REM Demo: variables, bucles, condicionales y funciones
+DEFAULTDELAY 150
+DELAY 800
+GUI r
+DELAY 600
+STRING notepad
+ENTER
+DELAY 1200
+
+VAR $total = 3 + 4 * 2
+STRINGLN El total calculado es $total
+
+VAR $i = 1
+WHILE $i <= 5
+  STRINGLN Linea numero $i
+  $i = $i + 1
+END_WHILE
+
+VAR $n = 7
+IF $n % 2 == 0 THEN
+  STRINGLN El numero $n es par
+ELSE
+  STRINGLN El numero $n es impar
+END_IF
+
+VAR $x = 0
+WHILE $x < 3
+  saludar
+  $x = $x + 1
+END_WHILE
+
+STRINGLN FIN DE LA DEMO
+
+FUNCTION saludar
+  STRINGLN   -> Hola desde una funcion
+END_FUNCTION

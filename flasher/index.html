@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grabador de firmware · RubberDucky</title>
+<style>
+  :root{
+    --bg:#d1e3dd; --panel:#ffffff; --ink:#32292f; --muted:#575366;
+    --line:#bcd3cc; --accent:#f2542d; --accent-ink:#ffffff; --accent2:#a634c7;
+    --err:#c62f3a; --warn:#b06a00; --ok:#2f8f67;
+    --code-bg:#32292f; --code-ink:#d1e3dd; --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#32292f; --panel:#3d3340; --ink:#d1e3dd; --muted:#a79fb3;
+      --line:#4b4553; --accent:#f2542d; --accent-ink:#ffffff; --accent2:#e980fc;
+      --code-bg:#262029; --code-ink:#d1e3dd; --err:#ff8a84; --warn:#e8b45a; --ok:#79d9a0; }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .container{max-width:760px;margin:0 auto;padding:20px}
+  header{margin-bottom:8px}
+  h1{margin:0;font-size:1.2rem}
+  a{color:var(--accent2)}
+  .sub{color:var(--muted);font-size:.86rem;margin:4px 0 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 8px;font-size:.95rem;color:var(--accent2)}
+  button{font:inherit;font-size:.9rem;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=file]{font:inherit;font-size:.85rem}
+  .msg{padding:9px 12px;border-radius:8px;font-size:.85rem;border-left:4px solid;margin-bottom:10px}
+  .msg.err{background:color-mix(in srgb,var(--err) 12%,transparent);border-color:var(--err)}
+  .msg.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);border-color:var(--warn)}
+  .msg.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:var(--ok)}
+  .step{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent2);color:#fff;display:grid;place-items:center;font-size:.8rem;font-weight:700}
+  .bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  pre.log{background:var(--code-bg);color:var(--code-ink);padding:12px;border-radius:8px;font-family:ui-monospace,monospace;font-size:.8rem;white-space:pre-wrap;max-height:260px;overflow:auto;min-height:40px}
+  code{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:.82rem}
+  .hint{font-size:.82rem;color:var(--muted);margin:4px 0}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Grabador de firmware <span style="font-size:.7rem;color:var(--accent2)">Web Serial · beta</span></h1>
+    <p class="sub">Graba <code>rubberducky_reader</code> en el Pro Micro desde el navegador. <a href="../web/">&larr; Volver al Studio</a></p>
+  </header>
+
+  <div id="support"></div>
+
+  <div class="card">
+    <h2>Requisitos</h2>
+    <p class="hint">&bull; Chrome o Edge de escritorio (Web Serial). &bull; Servir por <code>http://localhost</code> o <code>https://</code> (ya lo tienes en localhost). &bull; Un archivo <code>.hex</code> compilado: en el Arduino IDE usa <code>Sketch &rarr; Export Compiled Binary</code> y busca el <code>.hex</code> en la carpeta <code>build/</code> del sketch.</p>
+  </div>
+
+  <div class="card">
+    <h2>Paso previo · Cargar el .hex</h2>
+    <input type="file" id="hexFile" accept=".hex">
+    <div id="hexInfo" class="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>Grabar</h2>
+    <div class="step"><span class="num">1</span>
+      <button class="primary" id="btnTouch" disabled>Entrar al bootloader</button>
+      <span class="hint">Selecciona el puerto actual del Pro Micro.</span>
+    </div>
+    <div class="step"><span class="num">2</span>
+      <button class="primary" id="btnFlash" disabled>Seleccionar bootloader y flashear</button>
+      <span class="hint">Tras el paso 1 aparece un puerto nuevo ~8 s: selecciónalo.</span>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <pre class="log" id="log">Esperando...</pre>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+var hexData=null;
+
+function log(m){ var el=$("log"); el.textContent += "\n"+m; el.scrollTop=el.scrollHeight; }
+function setLog(m){ $("log").textContent=m; }
+function progress(done,total){ $("bar").style.width=Math.min(100,Math.round(done*100/total))+"%"; }
+
+// ---- Soporte ----
+(function(){
+  if(!("serial" in navigator)){
+    $("support").innerHTML='<div class="msg err">Este navegador no soporta Web Serial. Usa Chrome o Edge de escritorio.</div>';
+  } else if(!window.isSecureContext){
+    $("support").innerHTML='<div class="msg err">Contexto no seguro. Sirve la pagina por http://localhost o https://.</div>';
+  } else {
+    $("support").innerHTML='<div class="msg ok">Web Serial disponible.</div>';
+  }
+})();
+
+// ---- Intel HEX -> bytes ----
+function parseHex(text){
+  var lines=text.split(/\r?\n/), mem={}, maxAddr=-1, base=0, i, ln;
+  for(var li=0; li<lines.length; li++){
+    ln=lines[li].trim();
+    if(!ln || ln[0]!==":") continue;
+    var b=[]; for(i=1;i<ln.length-1;i+=2) b.push(parseInt(ln.substr(i,2),16));
+    var len=b[0], addr=(b[1]<<8)|b[2], type=b[3];
+    var sum=0; for(i=0;i<b.length;i++) sum=(sum+b[i])&0xff;
+    if(sum!==0) throw new Error("checksum invalido en una linea del HEX");
+    if(type===0x00){ for(i=0;i<len;i++){ var a=base+addr+i; mem[a]=b[4+i]; if(a>maxAddr) maxAddr=a; } }
+    else if(type===0x01){ break; }
+    else if(type===0x04){ base=((b[4]<<8)|b[5])<<16; }
+    else if(type===0x02){ base=((b[4]<<8)|b[5])<<4; }
+  }
+  if(maxAddr<0) throw new Error("el archivo no contiene datos HEX validos");
+  var out=new Uint8Array(maxAddr+1); out.fill(0xFF);
+  for(var k in mem) out[k]=mem[k];
+  return out;
+}
+
+$("hexFile").addEventListener("change", function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      hexData=parseHex(rd.result);
+      $("hexInfo").textContent="Cargado: "+f.name+" ("+hexData.length+" bytes de flash).";
+      $("btnTouch").disabled=false;
+    }catch(err){ hexData=null; $("hexInfo").innerHTML='<span style="color:var(--err)">'+err.message+'</span>'; $("btnTouch").disabled=true; $("btnFlash").disabled=true; }
+  };
+  rd.readAsText(f);
+});
+
+// ---- IO sobre Web Serial con bomba de lectura ----
+function IO(port){
+  this.port=port; this.buf=[]; this.closed=false;
+  this.reader=port.readable.getReader();
+  this.writer=port.writable.getWriter();
+  var self=this;
+  (async function pump(){ try{ while(true){ var r=await self.reader.read(); if(r.done) break; if(r.value) for(var i=0;i<r.value.length;i++) self.buf.push(r.value[i]); } }catch(e){} self.closed=true; })();
+}
+IO.prototype.write=function(arr){ return this.writer.write(new Uint8Array(arr)); };
+IO.prototype.readExactly=async function(n,timeoutMs){
+  timeoutMs=timeoutMs||4000; var dl=Date.now()+timeoutMs;
+  while(this.buf.length<n){ if(this.closed) throw new Error("puerto cerrado"); if(Date.now()>dl) throw new Error("timeout esperando respuesta del bootloader"); await sleep(5); }
+  return this.buf.splice(0,n);
+};
+IO.prototype.expectCR=async function(what){ var r=await this.readExactly(1); if(r[0]!==0x0D) throw new Error("respuesta inesperada tras "+what+": 0x"+r[0].toString(16)); };
+IO.prototype.release=async function(){ try{await this.reader.cancel();}catch(e){} try{this.reader.releaseLock();}catch(e){} try{this.writer.releaseLock();}catch(e){} };
+
+// ---- Paso 1: toque 1200 baud ----
+$("btnTouch").onclick=async function(){
+  try{
+    var port=await navigator.serial.requestPort();
+    setLog("Reiniciando en bootloader (toque 1200 baud)...");
+    await port.open({baudRate:1200});
+    try{ await port.setSignals({dataTerminalReady:false}); }catch(e){}
+    await sleep(120);
+    await port.close();
+    log("OK. En ~8 s aparece un puerto nuevo (el bootloader).");
+    log("Pulsa el paso 2 y selecciona ESE puerto.");
+    $("btnFlash").disabled=false;
+  }catch(e){ log("Error en paso 1: "+e.message); }
+};
+
+// ---- Paso 2: flashear por AVR109 ----
+$("btnFlash").onclick=async function(){
+  if(!hexData){ log("Carga primero un .hex."); return; }
+  var port;
+  try{ port=await navigator.serial.requestPort(); }
+  catch(e){ log("No se selecciono puerto: "+e.message); return; }
+  var PAGE=128;
+  var padded=new Uint8Array(Math.ceil(hexData.length/PAGE)*PAGE); padded.fill(0xFF); padded.set(hexData);
+  var io=null;
+  try{
+    await port.open({baudRate:57600});
+    io=new IO(port);
+    await sleep(50);
+    log("Entrando en modo programacion...");
+    await io.write([0x50]); await io.expectCR("'P'");              // P
+    try{ await io.write([0x73]); var sig=await io.readExactly(3,1500);
+      log("Firma: "+sig.map(function(x){return "0x"+x.toString(16);}).join(" ")); }catch(e){ log("(sin firma; continuo)"); }
+    log("Escribiendo "+padded.length+" bytes...");
+    for(var addr=0; addr<padded.length; addr+=PAGE){
+      var word=addr>>1;
+      await io.write([0x41,(word>>8)&0xff,word&0xff]); await io.expectCR("set address");  // A
+      var payload=new Uint8Array(4+PAGE);
+      payload[0]=0x42; payload[1]=(PAGE>>8)&0xff; payload[2]=PAGE&0xff; payload[3]=0x46;   // B .. 'F'
+      payload.set(padded.subarray(addr,addr+PAGE),4);
+      await io.write(payload); await io.expectCR("write block");
+      progress(addr+PAGE,padded.length);
+    }
+    await io.write([0x4C]); await io.expectCR("leave");  // L
+    await io.write([0x45]); await io.expectCR("exit");   // E
+    log("✔ Firmware grabado correctamente. Desconecta y vuelve a conectar el Pro Micro.");
+  }catch(e){
+    log("✖ Error al flashear: "+e.message);
+    log("Si fallo el primer comando, puede que seleccionaras el puerto equivocado o que la ventana del bootloader (~8 s) ya hubiera pasado. Repite desde el paso 1.");
+  }finally{
+    if(io) await io.release();
+    try{ await port.close(); }catch(e){}
+  }
+};
+</script>
+</body>
+</html>

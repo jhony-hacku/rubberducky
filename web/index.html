@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duckymicro Studio</title>
+<meta name="claude:search" content="Duckymicro Studio: compilador, validador y simulador de DuckyScript para un Arduino Pro Micro, con logo de patito de hule. Barra lateral de acciones con atajos de teclado (Ctrl+Enter compila). Convierte DuckyScript al formato plano DuckyFlat que un lector minimo ejecuta sin interpretar. Interfaz estilo editor online.">
+<style>
+  :root{
+    --bg:#d1e3dd; --panel:#ffffff; --ink:#32292f; --muted:#575366;
+    --line:#bcd3cc; --accent:#f2542d; --accent-ink:#ffffff; --accent2:#a634c7;
+    --err:#c62f3a; --warn:#b06a00; --ok:#2f8f67;
+    --code-bg:#32292f; --code-ink:#d1e3dd; --rail:#2b2430; --rail-ink:#d1e3dd; --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#32292f; --panel:#3d3340; --ink:#d1e3dd; --muted:#a79fb3;
+      --line:#4b4553; --accent:#f2542d; --accent-ink:#ffffff; --accent2:#e980fc;
+      --code-bg:#262029; --code-ink:#d1e3dd; --rail:#262029; --rail-ink:#d1e3dd;
+      --err:#ff8a84; --warn:#e8b45a; --ok:#79d9a0; }
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .app{display:flex;height:100vh;overflow:hidden}
+
+  /* ---- Barra lateral ---- */
+  .rail{width:60px;flex:0 0 60px;background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;overflow-y:auto}
+  .rail .brand{width:40px;height:40px;margin-bottom:6px;display:grid;place-items:center}
+  .railbtn{position:relative;width:42px;height:42px;border:0;background:transparent;color:var(--rail-ink);border-radius:10px;display:grid;place-items:center;cursor:pointer}
+  .railbtn:hover{background:rgba(255,255,255,.10)}
+  .railbtn.accent{color:var(--accent)}
+  .railbtn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .railbtn svg.fill{fill:currentColor;stroke:none}
+  .railbtn .tip{position:absolute;left:52px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--rail);color:var(--rail-ink);border:1px solid rgba(255,255,255,.15);padding:4px 8px;border-radius:6px;font-size:.74rem;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}
+  .railbtn .tip b{color:var(--accent)}
+  .railbtn:hover .tip{opacity:1}
+  .rail .sep{width:28px;height:1px;background:rgba(255,255,255,.14);margin:4px 0}
+  .rail .spacer{flex:1}
+
+  /* ---- Area principal ---- */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .mark{width:34px;height:34px}
+  .logo .name{font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+  .logo .name .m{color:var(--accent)}
+  .logo .tag{font-size:.72rem;color:var(--muted);margin-top:-2px}
+  .runbtn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);border:0;font-weight:700;font-size:.9rem;padding:9px 16px;border-radius:9px;cursor:pointer}
+  .runbtn:hover{filter:brightness(1.05)}
+  .runbtn kbd{font:inherit;font-size:.72rem;background:rgba(255,255,255,.22);padding:1px 6px;border-radius:5px}
+
+  .wrap{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;min-height:0}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr;overflow:auto}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .card h2{margin:0;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .card h2 .fn{color:var(--accent2);text-transform:none;letter-spacing:0;font-size:.78rem}
+  textarea{flex:1;width:100%;border:0;resize:none;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86rem;background:var(--code-bg);color:var(--code-ink);line-height:1.55;tab-size:2}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
+  .stats{padding:8px 14px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;padding:8px 14px 0}
+  .tabs button{font:inherit;font-size:.82rem;padding:6px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-bottom:2px solid transparent;border-radius:6px 6px 0 0;cursor:pointer}
+  .tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
+  .pane{padding:14px;overflow:auto;flex:1;min-height:0}
+  .msg{padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:.84rem;border-left:4px solid}
+  .msg.err{background:color-mix(in srgb,var(--err) 12%,transparent);border-color:var(--err)}
+  .msg.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);border-color:var(--warn)}
+  .msg.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:var(--ok)}
+  pre.screen{background:var(--code-bg);color:var(--code-ink);padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,monospace;font-size:.84rem;min-height:40px}
+  pre.flat{background:var(--code-bg);color:var(--code-ink);padding:12px;border-radius:8px;white-space:pre;overflow:auto;font-family:ui-monospace,monospace;font-size:.8rem;max-height:420px}
+  .trace{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--muted);margin-top:10px}
+  .trace div{padding:1px 0;border-bottom:1px dashed var(--line)}
+  .ref h3{margin:16px 0 4px;font-size:.92rem;color:var(--accent2)}
+  .ref .cmd{margin-bottom:10px}
+  .ref code{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:.82rem}
+  .ref p{margin:3px 0;font-size:.84rem;color:var(--muted)}
+  .ref .ex{display:block;background:var(--code-bg);color:var(--code-ink);padding:8px 10px;border-radius:6px;margin-top:4px;font-family:ui-monospace,monospace;font-size:.8rem;white-space:pre}
+  .ref kbd{background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:5px;font-size:.78rem;font-family:ui-monospace,monospace}
+  .row{display:flex;gap:8px;margin:10px 0}
+  .row button{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .row button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Barra lateral de acciones -->
+  <nav class="rail" aria-label="Acciones">
+    <div class="brand" title="Duckymicro">
+      <!-- patito -->
+      <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true">
+        <ellipse cx="22" cy="34" rx="15" ry="9" fill="#F2D24B"/>
+        <circle cx="33" cy="20" r="9" fill="#F7DE66"/>
+        <path d="M41 20 l7 2 -7 3 z" fill="#f2542d"/>
+        <circle cx="34" cy="18" r="1.7" fill="#32292f"/>
+        <path d="M9 35 q6 6 16 4" stroke="#E0BE3C" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <button class="railbtn accent" id="btnCompilar" aria-label="Compilar">
+      <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
+      <span class="tip">Compilar &nbsp;<b>Ctrl+Enter</b></span>
+    </button>
+    <button class="railbtn" id="btnSimular" aria-label="Simular">
+      <svg class="fill" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+      <span class="tip">Simular &nbsp;<b>Alt+Enter</b></span>
+    </button>
+    <button class="railbtn" id="btnValidar" aria-label="Validar">
+      <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+      <span class="tip">Validar &nbsp;<b>Ctrl+K</b></span>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="railbtn" id="btnDescargar" aria-label="Descargar 1.txt">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+      <span class="tip">Descargar 1.txt &nbsp;<b>Ctrl+S</b></span>
+    </button>
+    <button class="railbtn" id="btnCopiar" aria-label="Copiar fuente">
+      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      <span class="tip">Copiar fuente &nbsp;<b>Ctrl+Shift+C</b></span>
+    </button>
+    <button class="railbtn" id="btnEjemplo" aria-label="Cargar ejemplo">
+      <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>
+      <span class="tip">Cargar ejemplo &nbsp;<b>Ctrl+E</b></span>
+    </button>
+    <button class="railbtn" id="btnLimpiar" aria-label="Limpiar">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/></svg>
+      <span class="tip">Limpiar &nbsp;<b>Ctrl+L</b></span>
+    </button>
+
+    <div class="spacer"></div>
+
+    <button class="railbtn" id="btnRef" aria-label="Referencia y atajos">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>
+      <span class="tip">Referencia y atajos &nbsp;<b>F1</b></span>
+    </button>
+    <a class="railbtn" id="btnFlasher" href="../flasher/" aria-label="Grabar firmware" title="Grabar firmware (local)">
+      <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      <span class="tip">Grabar firmware &nbsp;<b>local</b></span>
+    </a>
+  </nav>
+
+  <!-- Principal -->
+  <div class="main">
+    <header class="topbar">
+      <div class="logo">
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <ellipse cx="22" cy="34" rx="15" ry="9" fill="#F2D24B"/>
+          <circle cx="33" cy="20" r="9" fill="#F7DE66"/>
+          <path d="M41 20 l7 2 -7 3 z" fill="#f2542d"/>
+          <circle cx="34" cy="18" r="1.7" fill="#32292f"/>
+          <path d="M9 35 q6 6 16 4" stroke="#E0BE3C" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="name">Ducky<span class="m">micro</span></div>
+          <div class="tag">compilador DuckyScript &rarr; DuckyFlat</div>
+        </div>
+      </div>
+      <button class="runbtn" id="btnRun">Compilar <kbd>Ctrl&nbsp;&#8629;</kbd></button>
+    </header>
+
+    <div class="wrap">
+      <section class="card">
+        <h2>main.ducky <span class="fn">Ctrl+Enter compila &middot; Alt+Enter simula</span></h2>
+        <textarea id="editor" spellcheck="false" aria-label="Editor de script"></textarea>
+        <div class="stats" id="stats"></div>
+      </section>
+
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" id="tabRes">Salida</button>
+          <button role="tab" aria-selected="false" id="tabRef">Referencia</button>
+        </div>
+        <div class="pane" id="paneRes">
+          <div class="msg ok">Escribe o carga un script y pulsa <b>Compilar</b> (Ctrl+Enter).</div>
+        </div>
+        <div class="pane hidden ref" id="paneRef"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DuckyScript Studio - motor compartido (compilador + validador)
+// Convierte DuckyScript (subconjunto) al formato plano "DuckyFlat".
+// El mismo codigo corre en el navegador (index.html) y en Node.
+// ============================================================
+(function (root) {
+  "use strict";
+
+  var LINE_MAX = 200, MAX_VARS = 10, LOOP_DEPTH = 8, CHUNK = 200;
+
+  var KEYS = new Set([
+    "ENTER","CTRL","CONTROL","SHIFT","ALT","GUI","WINDOWS",
+    "UP","UPARROW","DOWN","DOWNARROW","LEFT","LEFTARROW","RIGHT","RIGHTARROW",
+    "DELETE","DEL","BACKSPACE","PAGEUP","PAGEDOWN","HOME","END",
+    "ESC","ESCAPE","INSERT","TAB","CAPSLOCK","SPACE"
+  ]);
+  var MODS = new Set(["CTRL","CONTROL","SHIFT","ALT","GUI","WINDOWS"]);
+  function isKeyTok(t){ if(t.length===1) return true; if(KEYS.has(t)) return true; return /^F([1-9]|1[0-2])$/.test(t); }
+
+  function firstToken(t){ var m=t.match(/^[^\s]+/); return m?m[0]:""; }
+  function startsWith(t,kw){ if(t===kw) return true; var c=t.charAt(kw.length); return t.startsWith(kw) && (c===" "||c==="\t"||c==="("); }
+  function funcNameOf(t){ var p=t.slice(8).trim(), name=""; for(var i=0;i<p.length;i++){ var ch=p[i]; if(/[A-Za-z0-9_]/.test(ch)) name+=ch; else break; } return name; }
+  function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
+
+  function evalExpr(expr, vars, undef){
+    var s=expr||"", i=0;
+    function skip(){ while(s[i]===" "||s[i]==="\t") i++; }
+    function primary(){
+      skip();
+      if(s[i]==="("){ i++; var v=orE(); skip(); if(s[i]===")") i++; return v; }
+      if(s[i]==="$"){ i++; var n=""; while(i<s.length && /[A-Za-z0-9_]/.test(s[i])) n+=s[i++];
+        if(has(vars,n)) return vars[n]|0; if(undef) undef.add(n); return 0; }
+      if(s.substr(i,4)==="TRUE"){ i+=4; return 1; }
+      if(s.substr(i,5)==="FALSE"){ i+=5; return 0; }
+      var num=""; while(i<s.length && /[0-9]/.test(s[i])) num+=s[i++]; return num===""?0:parseInt(num,10);
+    }
+    function unary(){ skip(); if(s[i]==="-"){i++;return -unary();} if(s[i]==="!"){i++;return unary()?0:1;} return primary(); }
+    function mul(){ var v=unary(); for(;;){ skip();
+      if(s[i]==="*"){i++; v=Math.trunc(v*unary());}
+      else if(s[i]==="/"){i++; var d=unary(); v=d?Math.trunc(v/d):0;}
+      else if(s[i]==="%"){i++; var d2=unary(); v=d2?(v%d2):0;}
+      else break;} return v; }
+    function add(){ var v=mul(); for(;;){ skip(); if(s[i]==="+"){i++; v+=mul();} else if(s[i]==="-"){i++; v-=mul();} else break;} return v; }
+    function cmp(){ var v=add(); for(;;){ skip();
+      if(s.substr(i,2)==="=="){i+=2; v=(v===add())?1:0;}
+      else if(s.substr(i,2)==="!="){i+=2; v=(v!==add())?1:0;}
+      else if(s.substr(i,2)==="<="){i+=2; v=(v<=add())?1:0;}
+      else if(s.substr(i,2)===">="){i+=2; v=(v>=add())?1:0;}
+      else if(s[i]==="<"){i++; v=(v<add())?1:0;}
+      else if(s[i]===">"){i++; v=(v>add())?1:0;}
+      else break;} return v; }
+    function andE(){ var v=cmp(); for(;;){ skip(); if(s.substr(i,2)==="&&"){i+=2; var r=cmp(); v=(v&&r)?1:0;} else break;} return v; }
+    function orE(){ var v=andE(); for(;;){ skip(); if(s.substr(i,2)==="||"){i+=2; var r2=andE(); v=(v||r2)?1:0;} else break;} return v; }
+    return orE();
+  }
+
+  function preprocess(src){
+    var raw=src.split(/\r?\n/), lines=[], inBlock=false;
+    for(var k=0;k<raw.length;k++){
+      var t=raw[k].trim(), n=k+1;
+      if(inBlock){ if(startsWith(t,"END_REM")) inBlock=false; continue; }
+      if(t==="") continue;
+      if(startsWith(t,"REM_BLOCK")){ inBlock=true; continue; }
+      if(startsWith(t,"REM")) continue;
+      lines.push({n:n,text:t});
+    }
+    return lines;
+  }
+
+  function collectUsed(t,used){ var re=/\$([A-Za-z_][A-Za-z0-9_]*)/g, m; while((m=re.exec(t))) used.add(m[1]); }
+
+  function analyze(src){
+    var rawLines=src.split(/\r?\n/), lines=preprocess(src);
+    var errors=[], warnings=[];
+    var maps={ifElse:{},ifEnd:{},elseEnd:{},whileEnd:{},whileStart:{},funcEnd:{},funcName:{}};
+    var stack=[], maxWhile=0, curWhile=0, idx, t, n, tok;
+    for(idx=0;idx<lines.length;idx++){
+      t=lines[idx].text; n=lines[idx].n; tok=firstToken(t);
+      if(tok==="IF"){ if(!/THEN\s*$/.test(t)) warnings.push({n:n,msg:"IF sin THEN al final de la linea"}); stack.push({type:"IF",idx:idx,elseIdx:-1}); }
+      else if(tok==="ELSE"){ var top=stack[stack.length-1]; if(!top||top.type!=="IF") errors.push({n:n,msg:"ELSE sin un IF abierto"}); else { top.elseIdx=idx; maps.ifElse[top.idx]=idx; } }
+      else if(tok==="END_IF"){ var t1=stack.pop(); if(!t1||t1.type!=="IF") errors.push({n:n,msg:"END_IF sin un IF abierto"}); else { maps.ifEnd[t1.idx]=idx; if(t1.elseIdx>=0) maps.elseEnd[t1.elseIdx]=idx; } }
+      else if(tok==="WHILE"){ stack.push({type:"WHILE",idx:idx}); curWhile++; if(curWhile>maxWhile) maxWhile=curWhile; }
+      else if(tok==="END_WHILE"){ var t2=stack.pop(); if(!t2||t2.type!=="WHILE") errors.push({n:n,msg:"END_WHILE sin un WHILE abierto"}); else { maps.whileEnd[t2.idx]=idx; maps.whileStart[idx]=t2.idx; curWhile--; } }
+      else if(tok==="FUNCTION"){ var name=funcNameOf(t); if(!name) errors.push({n:n,msg:"FUNCTION sin nombre"}); if(maps.funcName[name]!==undefined) warnings.push({n:n,msg:"funcion '"+name+"' definida mas de una vez"}); maps.funcName[name]=idx; stack.push({type:"FUNCTION",idx:idx,name:name}); }
+      else if(tok==="END_FUNCTION"){ var t3=stack.pop(); if(!t3||t3.type!=="FUNCTION") errors.push({n:n,msg:"END_FUNCTION sin un FUNCTION abierto"}); else maps.funcEnd[t3.idx]=idx; }
+    }
+    for(var s0=0;s0<stack.length;s0++) errors.push({n:lines[stack[s0].idx].n,msg:"bloque "+stack[s0].type+" sin cerrar"});
+
+    var declared=new Set(), used=new Set();
+    var CTRL=["IF","ELSE","END_IF","WHILE","END_WHILE","FUNCTION","END_FUNCTION"];
+    for(idx=0;idx<lines.length;idx++){
+      t=lines[idx].text; n=lines[idx].n; tok=firstToken(t);
+      if(CTRL.indexOf(tok)>=0){ collectUsed(t,used); continue; }
+      if(tok.charAt(0)==="$"){ var eq=t.indexOf("="); if(eq<0){ errors.push({n:n,msg:"asignacion sin '=' : "+t}); } else { declared.add(t.slice(1,eq).trim().replace(/[^A-Za-z0-9_].*$/,"")); collectUsed(t.slice(eq+1),used); } continue; }
+      if(tok==="VAR"){ var rest=t.slice(3).trim(), eqp=rest.indexOf("="); if(eqp<0) errors.push({n:n,msg:"VAR sin '=' : "+t}); else { var nm=rest.slice(0,eqp).trim(); if(nm.charAt(0)==="$") nm=nm.slice(1); declared.add(nm.replace(/[^A-Za-z0-9_].*$/,"")); collectUsed(rest.slice(eqp+1),used); } continue; }
+      if(tok==="STRING"||tok==="STRINGLN"){ collectUsed(t,used); continue; }
+      if(tok==="DELAY"||tok==="DEFAULTDELAY"||tok==="DEFAULT_DELAY"||tok==="REPEAT"){ collectUsed(t,used); continue; }
+      var clean=tok.replace(/\(\)$/,""); var r2=t.slice(tok.length).trim();
+      if(maps.funcName[clean]!==undefined && r2===""){ continue; }
+      var toks=t.split(/\s+/);
+      for(var ti=0;ti<toks.length;ti++){ if(!isKeyTok(toks[ti])){ errors.push({n:n,msg:"comando o tecla desconocida: '"+toks[ti]+"'"}); } }
+    }
+    used.forEach(function(u){ if(!declared.has(u)) warnings.push({n:0,msg:"variable $"+u+" se usa pero nunca se asigna (valdra 0)"}); });
+    rawLines.forEach(function(l,k){ if(l.length>LINE_MAX) warnings.push({n:k+1,msg:"linea de "+l.length+" caracteres (el lector trunca a "+LINE_MAX+")"}); });
+    if(declared.size>MAX_VARS) warnings.push({n:0,msg:"usas "+declared.size+" variables (la version con interprete permitia "+MAX_VARS+"; al compilar ya no es limite)"});
+    if(maxWhile>LOOP_DEPTH) warnings.push({n:0,msg:"anidas "+maxWhile+" WHILE (al compilar ya no es limite del micro)"});
+
+    return {lines:lines,maps:maps,errors:errors,warnings:warnings,stats:{vars:declared.size,whileDepth:maxWhile,funcs:Object.keys(maps.funcName).length}};
+  }
+
+  // Motor de ejecucion compartido. h = {type(str), keys(arr), delay(ms)}
+  function run(ana, h){
+    var lines=ana.lines, maps=ana.maps, vars={}, dd=0, pc=0, steps=0, MAX=200000, cs=[], prev=-1, trunc=false;
+    function doSimple(t){
+      var tok=firstToken(t);
+      if(tok==="STRING"||tok==="STRINGLN"){
+        var a=t.slice(tok.length); if(a[0]===" "||a[0]==="\t") a=a.slice(1);
+        a=a.replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g,function(m,n){ return has(vars,n)?vars[n]:0; });
+        h.type(a); if(tok==="STRINGLN") h.keys(["ENTER"]); if(dd>0) h.delay(dd); return;
+      }
+      if(tok.charAt(0)==="$"){ var eq=t.indexOf("="); if(eq>=0){ var n1=t.slice(1,eq).trim(); vars[n1]=evalExpr(t.slice(eq+1),vars,null)|0; } return; }
+      if(tok==="VAR"){ var r=t.slice(3).trim(), eq2=r.indexOf("="); if(eq2>=0){ var n2=r.slice(0,eq2).trim(); if(n2.charAt(0)==="$") n2=n2.slice(1); vars[n2]=evalExpr(r.slice(eq2+1),vars,null)|0; } return; }
+      if(tok==="DELAY"){ h.delay(evalExpr(t.slice(tok.length).trim(),vars,null)); return; }
+      if(tok==="DEFAULTDELAY"||tok==="DEFAULT_DELAY"){ dd=evalExpr(t.slice(tok.length).trim(),vars,null); return; }
+      var toks=t.split(/\s+/); h.keys(toks); if(dd>0) h.delay(dd);
+    }
+    while(pc<lines.length){
+      if(++steps>MAX){ trunc=true; break; }
+      var t=lines[pc].text, tok=firstToken(t);
+      if(tok==="IF"){ var c=t.slice(2).trim().replace(/THEN\s*$/,"").trim(); if(evalExpr(c,vars,null)) pc++; else pc=(maps.ifElse[pc]!==undefined?maps.ifElse[pc]+1:maps.ifEnd[pc]+1); continue; }
+      if(tok==="ELSE"){ pc=maps.elseEnd[pc]+1; continue; }
+      if(tok==="END_IF"){ pc++; continue; }
+      if(tok==="WHILE"){ if(evalExpr(t.slice(5).trim(),vars,null)) pc++; else pc=maps.whileEnd[pc]+1; continue; }
+      if(tok==="END_WHILE"){ pc=maps.whileStart[pc]; continue; }
+      if(tok==="FUNCTION"){ pc=maps.funcEnd[pc]+1; continue; }
+      if(tok==="END_FUNCTION"){ pc=cs.length?cs.pop():pc+1; continue; }
+      if(tok==="REPEAT"){ var rn=evalExpr(t.slice(6).trim(),vars,null); if(prev>=0){ for(var k=0;k<rn;k++){ if(++steps>MAX){trunc=true;break;} doSimple(lines[prev].text);} } pc++; continue; }
+      var clean=tok.replace(/\(\)$/,""), rest=t.slice(tok.length).trim();
+      if(maps.funcName[clean]!==undefined && rest===""){ cs.push(pc+1); pc=maps.funcName[clean]+1; continue; }
+      doSimple(t); prev=pc; pc++;
+    }
+    return {vars:vars,trunc:trunc};
+  }
+
+  function simulate(ana){
+    var out="", log=[];
+    var H={
+      type:function(s){ out+=s; log.push("STRING "+JSON.stringify(s)); },
+      keys:function(toks){
+        if(toks.length===1){ var k=toks[0];
+          if(k==="ENTER") out+="\n"; else if(k==="SPACE") out+=" "; else if(k==="TAB") out+="\t";
+          else if(k.length===1) out+=k; else log.push("[tecla "+k+"]");
+        } else { var hasMod=toks.some(function(x){return MODS.has(x);});
+          if(hasMod) log.push("[combo "+toks.join("+")+"]"); else toks.forEach(function(k){ H.keys([k]); }); }
+      },
+      delay:function(ms){ log.push("DELAY "+ms+" ms"); }
+    };
+    var r=run(ana,H); return {out:out,log:log,trunc:r.trunc,vars:r.vars};
+  }
+
+  function compile(src){
+    var ana=analyze(src);
+    if(ana.errors.length) return {errors:ana.errors, warnings:ana.warnings, output:null};
+    var outLines=[];
+    var H={
+      type:function(s){ if(s.length===0){ outLines.push("T "); return; } for(var i=0;i<s.length;i+=CHUNK) outLines.push("T "+s.slice(i,i+CHUNK)); },
+      keys:function(toks){ outLines.push("K "+toks.join(" ")); },
+      delay:function(ms){ outLines.push("D "+ms); }
+    };
+    var r=run(ana,H);
+    var header=[
+      "# DuckyFlat v1 - generado por DuckyScript Studio",
+      "# T=texto (Keyboard.print)  K=teclas/combos  D=delay(ms)  #=comentario",
+      "# Copia este contenido a la SD como 1.txt (o 2.txt para el switch)",
+      "# acciones: "+outLines.length+(r.trunc?"  [TRUNCADO: limite de pasos]":"")
+    ];
+    return {errors:[], warnings:ana.warnings, output:header.concat(outLines).join("\n")+"\n", truncated:r.trunc, count:outLines.length};
+  }
+
+  var api={ analyze:analyze, run:run, simulate:simulate, compile:compile, evalExpr:evalExpr, MODS:MODS, KEYS:KEYS, LINE_MAX:LINE_MAX };
+  if(typeof module!=="undefined" && module.exports) module.exports=api;
+  root.DuckyEngine=api;
+})(typeof window!=="undefined"?window:globalThis);
+
+</script>
+<script>
+/* ====== UI de Duckymicro Studio (usa window.DuckyEngine) ====== */
+"use strict";
+var E = window.DuckyEngine;
+var $ = function(id){ return document.getElementById(id); };
+var editor = $("editor");
+var lastCompiled = null;
+
+var EXAMPLE = [
+"REM Demo: variables, bucles, condicionales y funciones",
+"DEFAULTDELAY 150",
+"DELAY 800",
+"GUI r",
+"DELAY 600",
+"STRING notepad",
+"ENTER",
+"DELAY 1200",
+"",
+"VAR $total = 3 + 4 * 2",
+"STRINGLN El total calculado es $total",
+"",
+"VAR $i = 1",
+"WHILE $i <= 5",
+"  STRINGLN Linea numero $i",
+"  $i = $i + 1",
+"END_WHILE",
+"",
+"VAR $n = 7",
+"IF $n % 2 == 0 THEN",
+"  STRINGLN El numero $n es par",
+"ELSE",
+"  STRINGLN El numero $n es impar",
+"END_IF",
+"",
+"VAR $x = 0",
+"WHILE $x < 3",
+"  saludar",
+"  $x = $x + 1",
+"END_WHILE",
+"",
+"STRINGLN FIN DE LA DEMO",
+"",
+"FUNCTION saludar",
+"  STRINGLN   -> Hola desde una funcion",
+"END_FUNCTION"
+].join("\n");
+
+editor.value = EXAMPLE;
+
+function updateStats(){
+  var raw = editor.value.split(/\r?\n/);
+  var longest = raw.reduce(function(a,l){ return Math.max(a,l.length); }, 0);
+  $("stats").innerHTML = "<span>"+raw.length+" lineas</span><span>linea mas larga: <b>"+longest+"</b>/"+E.LINE_MAX+"</span>";
+}
+editor.addEventListener("input", updateStats); updateStats();
+
+function msg(cls, html){ var d=document.createElement("div"); d.className="msg "+cls; d.innerHTML=html; return d; }
+function loc(n){ return n>0 ? "<b>linea "+n+"</b>: " : ""; }
+function esc(s){ return s.replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+function clearRes(){ $("paneRes").innerHTML=""; }
+function add(el){ $("paneRes").appendChild(el); }
+
+var toastEl=null, toastT=0;
+function toast(txt){
+  if(!toastEl){ toastEl=document.createElement("div"); toastEl.style.cssText="position:fixed;left:72px;bottom:16px;background:var(--rail);color:var(--rail-ink);border:1px solid var(--line);padding:8px 14px;border-radius:8px;font-size:.82rem;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.25)"; document.body.appendChild(toastEl); }
+  toastEl.textContent=txt; toastEl.style.opacity="1"; clearTimeout(toastT);
+  toastT=setTimeout(function(){ toastEl.style.opacity="0"; },1400);
+}
+
+function validar(){
+  showRes(); clearRes();
+  var a = E.analyze(editor.value);
+  if(!a.errors.length) add(msg("ok","&#10004; Sin errores. Variables: <b>"+a.stats.vars+"</b> &middot; funciones: <b>"+a.stats.funcs+"</b> &middot; WHILE anidados: <b>"+a.stats.whileDepth+"</b>"));
+  a.errors.forEach(function(e){ add(msg("err","&#10006; "+loc(e.n)+esc(e.msg))); });
+  a.warnings.forEach(function(w){ add(msg("warn","&#9650; "+loc(w.n)+esc(w.msg))); });
+}
+
+function simular(){
+  showRes(); clearRes();
+  var a = E.analyze(editor.value);
+  if(a.errors.length){ add(msg("err","&#10006; Corrige los errores antes de simular ("+a.errors.length+").")); a.errors.forEach(function(e){ add(msg("err",loc(e.n)+esc(e.msg))); }); return; }
+  var r = E.simulate(a);
+  add(r.trunc ? msg("warn","&#9650; La simulacion se detuvo por limite de pasos: revisa bucles que no terminan.") : msg("ok","&#10004; Simulacion completada."));
+  var h=document.createElement("div"); h.innerHTML="<h3 style='margin:12px 0 6px'>Pantalla (texto que se escribiria)</h3>"; add(h);
+  var pre=document.createElement("pre"); pre.className="screen"; pre.textContent=r.out||"(sin texto)"; add(pre);
+  var vk=Object.keys(r.vars);
+  if(vk.length){ var vd=msg("ok",""); vd.style.marginTop="10px"; vd.innerHTML="<b>Variables finales:</b> "+vk.map(function(k){ return "$"+k+"="+r.vars[k]; }).join(" &middot; "); add(vd); }
+  var tr=document.createElement("div"); tr.className="trace";
+  tr.innerHTML="<h3 style='margin:12px 0 6px'>Traza de ejecucion</h3>"+r.log.map(function(l){ return "<div>"+esc(l)+"</div>"; }).join("");
+  add(tr);
+}
+
+function compilar(){
+  showRes(); clearRes();
+  var c = E.compile(editor.value);
+  lastCompiled = c.errors.length ? null : c.output;
+  if(c.errors.length){ add(msg("err","&#10006; Corrige los errores antes de compilar ("+c.errors.length+").")); c.errors.forEach(function(e){ add(msg("err",loc(e.n)+esc(e.msg))); }); return null; }
+  add(c.truncated ? msg("warn","&#9650; Compilado truncado por limite de pasos: hay un bucle demasiado grande o infinito.") : msg("ok","&#10004; Compilado correcto: <b>"+c.count+"</b> acciones planas."));
+  c.warnings.forEach(function(w){ add(msg("warn","&#9650; "+loc(w.n)+esc(w.msg))); });
+  var h=document.createElement("div"); h.innerHTML="<h3 style='margin:12px 0 6px'>Formato DuckyFlat (cópialo a la SD como 1.txt)</h3>"; add(h);
+  var pre=document.createElement("pre"); pre.className="flat"; pre.textContent=c.output; add(pre);
+  var row=document.createElement("div"); row.className="row";
+  var bC=document.createElement("button"); bC.className="primary"; bC.textContent="Copiar compilado";
+  var bD=document.createElement("button"); bD.textContent="Descargar 1.txt";
+  row.appendChild(bC); row.appendChild(bD); add(row);
+  bC.onclick = async function(){ try{ await navigator.clipboard.writeText(c.output); toast("Compilado copiado"); }catch(e){ toast("No se pudo copiar"); } };
+  bD.onclick = function(){ saveTxt(c.output); };
+  return c.output;
+}
+
+async function saveTxt(output){
+  try{
+    var dl = (window.claude && window.claude.use) ? await window.claude.use("downloads") : null;
+    if(dl){ await dl.save({filename:"1.txt", data:output}); toast("Guardado 1.txt"); }
+    else { await navigator.clipboard.writeText(output); toast("Descarga no disponible: copiado al portapapeles"); }
+  }catch(e){ toast("Descarga cancelada"); }
+}
+
+function descargar(){
+  var out = compilar();
+  if(out) saveTxt(out);
+}
+function copiarFuente(){ navigator.clipboard.writeText(editor.value).then(function(){ toast("Fuente copiada"); }, function(){ toast("No se pudo copiar"); }); }
+function ejemplo(){ editor.value=EXAMPLE; updateStats(); toast("Ejemplo cargado"); }
+function limpiar(){ editor.value=""; updateStats(); editor.focus(); toast("Editor limpio"); }
+
+/* ---- Pestañas ---- */
+function showRes(){ $("tabRes").setAttribute("aria-selected","true"); $("tabRef").setAttribute("aria-selected","false"); $("paneRes").classList.remove("hidden"); $("paneRef").classList.add("hidden"); }
+function showRef(){ $("tabRes").setAttribute("aria-selected","false"); $("tabRef").setAttribute("aria-selected","true"); $("paneRes").classList.add("hidden"); $("paneRef").classList.remove("hidden"); }
+$("tabRes").onclick=showRes; $("tabRef").onclick=showRef;
+
+/* ---- Enlazar botones ---- */
+$("btnCompilar").onclick=compilar;
+$("btnRun").onclick=compilar;
+$("btnSimular").onclick=simular;
+$("btnValidar").onclick=validar;
+$("btnDescargar").onclick=descargar;
+$("btnCopiar").onclick=copiarFuente;
+$("btnEjemplo").onclick=ejemplo;
+$("btnLimpiar").onclick=limpiar;
+$("btnRef").onclick=showRef;
+
+/* ---- Atajos de teclado ---- */
+document.addEventListener("keydown", function(e){
+  var ctrl = e.ctrlKey || e.metaKey;
+  if(ctrl && e.key==="Enter"){ e.preventDefault(); compilar(); return; }
+  if(e.altKey && e.key==="Enter"){ e.preventDefault(); simular(); return; }
+  if(ctrl && !e.shiftKey && (e.key==="k"||e.key==="K")){ e.preventDefault(); validar(); return; }
+  if(ctrl && (e.key==="s"||e.key==="S")){ e.preventDefault(); descargar(); return; }
+  if(ctrl && e.shiftKey && (e.key==="c"||e.key==="C")){ e.preventDefault(); copiarFuente(); return; }
+  if(ctrl && !e.shiftKey && (e.key==="e"||e.key==="E")){ e.preventDefault(); ejemplo(); return; }
+  if(ctrl && !e.shiftKey && (e.key==="l"||e.key==="L")){ e.preventDefault(); limpiar(); return; }
+  if(e.key==="F1"){ e.preventDefault(); showRef(); return; }
+});
+
+/* ---- Referencia (documentación + atajos) ---- */
+var REF=[
+  ["Atajos de teclado",[
+    ["Compilar","Genera el formato DuckyFlat.","Ctrl + Enter"],
+    ["Simular","Muestra el texto y teclas que produciria.","Alt + Enter"],
+    ["Validar","Revisa errores de sintaxis y bloques.","Ctrl + K"],
+    ["Descargar 1.txt","Compila y descarga el payload.","Ctrl + S"],
+    ["Copiar fuente","Copia el DuckyScript del editor.","Ctrl + Shift + C"],
+    ["Cargar ejemplo / Limpiar","Carga la demo / vacia el editor.","Ctrl + E  /  Ctrl + L"],
+    ["Referencia","Abre esta pestania.","F1"],
+  ]],
+  ["Cómo funciona",[
+    ["Dos etapas","El navegador compila tu DuckyScript al formato plano DuckyFlat; el Arduino solo lo ejecuta.","escribe -> compila -> 1.txt -> SD"],
+  ]],
+  ["Texto",[
+    ["STRING &lt;texto&gt;","Escribe el texto. Admite <code>$variable</code>.","STRING Hola $nombre"],
+    ["STRINGLN &lt;texto&gt;","STRING + Enter.","STRINGLN Primera linea"],
+  ]],
+  ["Tiempos",[
+    ["DELAY &lt;ms&gt;","Pausa en ms. Acepta expresion.","DELAY 500"],
+    ["DEFAULTDELAY &lt;ms&gt;","Pausa automatica tras cada comando.","DEFAULTDELAY 100"],
+  ]],
+  ["Comentarios",[
+    ["REM / REM_BLOCK … END_REM","Comentarios de una o varias lineas.","REM nota\nREM_BLOCK\n  varias\nEND_REM"],
+  ]],
+  ["Variables",[
+    ["VAR $x = expr","Declara variable entera.","VAR $i = 0"],
+    ["$x = expr","Reasigna.","$i = $i + 1"],
+    ["Operadores","+ - * / %, == != &lt; &gt; &lt;= &gt;=, &amp;&amp; || !, parentesis. Division entera.","VAR $p = (10 - 2) / 3"],
+  ]],
+  ["Control de flujo",[
+    ["IF expr THEN … ELSE … END_IF","Condicional (ELSE opcional).","IF $n % 2 == 0 THEN\n  STRINGLN par\nELSE\n  STRINGLN impar\nEND_IF"],
+    ["WHILE expr … END_WHILE","Bucle; se desenrolla al compilar.","WHILE $i < 5\n  $i = $i + 1\nEND_WHILE"],
+    ["FUNCTION nombre … END_FUNCTION","Funcion; se inserta donde se llama.","FUNCTION saludar\n  STRINGLN Hola\nEND_FUNCTION\n\nsaludar"],
+    ["REPEAT &lt;n&gt;","Repite la linea anterior n veces.","STRING x\nREPEAT 3"],
+  ]],
+  ["Teclas y combos",[
+    ["Teclas","ENTER, TAB, SPACE, ESC, DELETE/DEL, BACKSPACE, INSERT, HOME, END, PAGEUP, PAGEDOWN, CAPSLOCK, flechas, F1-F12, caracteres sueltos.","ENTER\nTAB\nF5"],
+    ["Combos","CTRL/CONTROL, SHIFT, ALT, GUI/WINDOWS.","GUI r\nCTRL ALT DELETE"],
+  ]],
+  ["Formato DuckyFlat (salida)",[
+    ["T, K, D, #","Lo que lee el Arduino: <code>T</code> texto, <code>K</code> teclas, <code>D</code> delay(ms), <code>#</code> comentario.","T notepad\nK ENTER\nD 500"],
+  ]],
+];
+(function(){ var p=$("paneRef"), html="";
+  html+='<div class="msg ok">Esta pestania es tu documentacion: atajos y comandos soportados.</div>';
+  REF.forEach(function(sec){ html+="<h3>"+sec[0]+"</h3>";
+    sec[1].forEach(function(c){
+      var isKbd = (sec[0]==="Atajos de teclado");
+      var third = isKbd ? '<span class="ex"><kbd>'+c[2]+'</kbd></span>' : '<span class="ex">'+c[2].replace(/</g,"&lt;")+'</span>';
+      html+='<div class="cmd"><code>'+c[0]+'</code><p>'+c[1]+'</p>'+third+'</div>';
+    });
+  });
+  p.innerHTML=html;
+})();
+
+</script>
+</body>
+</html>
