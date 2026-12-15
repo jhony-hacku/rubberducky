@@ -564,6 +564,13 @@ var REF=[
     ["Teclas","ENTER, TAB, SPACE, ESC, DELETE/DEL, BACKSPACE, INSERT, HOME, END, PAGEUP, PAGEDOWN, CAPSLOCK, flechas, F1-F12, caracteres sueltos.","ENTER\nTAB\nF5"],
     ["Combos","CTRL/CONTROL, SHIFT, ALT, GUI/WINDOWS.","GUI r\nCTRL ALT DELETE"],
   ]],
+  ["Layout del teclado (IMPORTANTE)",[
+    ["Donde se cambia","Se define en el FIRMWARE (rubberducky_reader.ino), no en la web ni en el .txt. Edita la linea Keyboard.begin(...) y vuelve a grabar el firmware.","Keyboard.begin(KeyboardLayout_es_ES);"],
+    ["Debe coincidir con el PC destino","El layout tiene que ser el del teclado del PC objetivo, no el tuyo. Si no coincide, salen mal: @  \\  |  #  ~  { }  [ ]  y las tildes y la enie. Las letras y numeros normales si salen bien.","PC en espanol de Espana  ->  es_ES\nPC en ingles (US)        ->  en_US"],
+    ["Layouts disponibles","Los que trae la libreria Keyboard de Arduino (segun version).","en_US   es_ES   de_DE   fr_FR\nit_IT   pt_PT   sv_SE   da_DK   hu_HU"],
+    ["Pasos para cambiarlo","El payload (.txt) NO cambia; solo el firmware.","1) Edita KeyboardLayout_xx_XX en el .ino\n2) Compila (Export Compiled Binary)\n3) Regraba con el flasher o el IDE"],
+    ["Si usas varios idiomas","No hay deteccion automatica del layout del PC: el teclado USB no lo puede saber. Ten una version del .ino por idioma, o evita simbolos problematicos en STRING.","un .hex por layout"],
+  ]],
   ["Formato DuckyFlat (salida)",[
     ["T, K, D, #","Lo que lee el Arduino: <code>T</code> texto, <code>K</code> teclas, <code>D</code> delay(ms), <code>#</code> comentario.","T notepad\nK ENTER\nD 500"],
   ]],

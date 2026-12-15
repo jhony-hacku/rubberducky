@@ -56,11 +56,35 @@ Permite elegir entre `1.txt` y `2.txt`. En el `.ino`, descomenta `SW_PIN`, el
 `pinMode(...)` de `setup()` y el bloque "MODO CON SWITCH" de `loop()`. Conexión:
 un extremo del switch al pin elegido y el otro a GND (usa `INPUT_PULLUP`).
 
-## Layout del teclado
+## Layout del teclado (importante)
 
-El lector arranca con `KeyboardLayout_es_ES`. Si el PC destino usa otra
-distribución, los símbolos (`@ \ | # ~ { } [ ]`, tildes, ñ) saldrán cambiados.
-Ajusta el layout en `Keyboard.begin(...)` según el caso.
+El layout se define en el **firmware**, no en la web ni en el `.txt`. El lector
+arranca con `KeyboardLayout_es_ES`.
+
+**Debe coincidir con la distribución del teclado del PC destino, no con el tuyo.**
+Si no coincide, las letras y números salen bien, pero los símbolos
+`@ \ | # ~ { } [ ]` y las tildes/ñ salen cambiados.
+
+Layouts disponibles en la librería Keyboard de Arduino (según versión):
+
+```
+en_US   es_ES   de_DE   fr_FR   it_IT   pt_PT   sv_SE   da_DK   hu_HU
+```
+
+### Cómo cambiarlo
+
+1. En `firmware/rubberducky_reader/rubberducky_reader.ino`, edita la línea:
+   ```cpp
+   Keyboard.begin(KeyboardLayout_es_ES);   // cambia es_ES por el layout destino
+   ```
+2. Compila (`Sketch → Export Compiled Binary`).
+3. Regraba el firmware (flasher web o Arduino IDE).
+
+El payload de la SD (`1.txt`) **no cambia**; el layout es solo cosa del firmware.
+
+> No hay detección automática: el teclado USB no puede saber la distribución del
+> PC. Si usas varios idiomas, ten un `.hex` por layout o evita símbolos
+> problemáticos en los `STRING`.
 
 ## Notas de versión
 

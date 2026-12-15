@@ -51,7 +51,17 @@ void setup() {
   if (!sdOK) { while (1); }
 
   delay(DELAY_ENUMERACION);
+
+  // ===== LAYOUT DEL TECLADO (IMPORTANTE) =====
+  // Debe coincidir con la distribucion del teclado del PC DESTINO, no con el tuyo.
+  // Si no coincide, los simbolos @ \ | # ~ { } [ ] y las tildes/enie saldran mal.
+  // Para cambiarlo: edita la linea de abajo y vuelve a grabar el firmware.
+  // Disponibles (segun version de la libreria Keyboard):
+  //   KeyboardLayout_en_US  KeyboardLayout_es_ES  KeyboardLayout_de_DE
+  //   KeyboardLayout_fr_FR  KeyboardLayout_it_IT  KeyboardLayout_pt_PT
+  //   KeyboardLayout_sv_SE  KeyboardLayout_da_DK  KeyboardLayout_hu_HU
   Keyboard.begin(KeyboardLayout_es_ES);
+
   delay(500);
 
   Serial.println(F("Lector listo"));
