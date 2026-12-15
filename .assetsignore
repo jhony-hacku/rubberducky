@@ -1,0 +1,9 @@
+.git/
+.idea/
+.vscode/
+firmware/
+docs/
+README.md
+wrangler.toml
+.assetsignore
+.gitignore

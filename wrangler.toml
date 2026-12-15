@@ -1,0 +1,6 @@
+name = "rubberducky"
+compatibility_date = "2024-11-01"
+
+# Sitio estático (sin código de Worker): sirve los archivos del repo.
+[assets]
+directory = "."

@@ -1,0 +1,11 @@
+# Salida de compilación de Arduino (binarios)
+firmware/**/build/
+
+# Editor / IDE
+.idea/
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
