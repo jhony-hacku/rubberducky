@@ -142,39 +142,33 @@ comprobaciones codepoint×layout).
 
 ## Variación aleatoria de tiempos (jitter)
 
-Por defecto el lector introduce una pequeña **variación aleatoria** en los
+El firmware aplica **siempre** una pequeña **variación aleatoria** a los
 tiempos para que la cadencia de pulsación no sea un metrónomo perfecto (un
-teclado humano no teclea con intervalos constantes). Esto mejora el realismo en
-pruebas de usabilidad y la fiabilidad en entornos —VM, RDP, ciertos gestores de
-ventanas— que agrupan o descartan eventos demasiado regulares.
+teclado humano no teclea con intervalos constantes). No es opcional: mejora el
+realismo en pruebas de usabilidad y la fiabilidad en entornos —VM, RDP, ciertos
+gestores de ventanas— que agrupan o descartan eventos demasiado regulares.
 
-Se configura con constantes en `firmware/rubberducky_reader/rubberducky_reader.ino`:
+Las constantes del `.ino` ajustan su **intensidad** (no lo encienden ni lo
+apagan):
 
-| Constante | Por defecto | Qué hace |
-|-----------|:-----------:|----------|
+| Constante | Valor | Qué hace |
+|-----------|:-----:|----------|
 | `JITTER_DELAY_MS` | `120` | Amplitud `±ms` aplicada a cada `D` (delay explícito). |
-| `JITTER_KEY_MS` | `40` | Pausa aleatoria máxima (`0..N` ms) entre cada tecla de un texto `T`. |
+| `JITTER_KEY_MS` | `40` | Pausa aleatoria máxima (`0..N` ms) entre cada pulsación. |
 | `DELAY_MIN_MS` | `0` | Piso mínimo (ms) de un `D` tras la variación (evita valores negativos). |
 
 - Un `D 500` con `JITTER_DELAY_MS = 120` espera un valor aleatorio en
   `[380, 620]` ms (nunca por debajo de `DELAY_MIN_MS`).
-- Con `JITTER_KEY_MS > 0` el texto se teclea carácter a carácter con una pausa
-  aleatoria entre teclas; con `0` se escribe de golpe (`Keyboard.print`).
-- **Para desactivarlo** y recuperar el comportamiento determinista anterior, pon
-  `JITTER_DELAY_MS` y `JITTER_KEY_MS` a `0` y vuelve a grabar el firmware.
+- `JITTER_KEY_MS` reparte una pausa aleatoria entre pulsaciones: en el lector de
+  texto, entre cada tecla de un `T`; en el reproductor HID, entre cada token `H`.
 
 El generador se siembra en `setup()` con entropía real
 (`randomSeed(analogRead(A0) ^ micros())`); sin eso, `random()` en AVR daría
 siempre la misma secuencia.
 
-> No cambia el formato DuckyFlat ni el `.txt` de la SD: es solo cosa del
+> No cambia el formato de salida ni el `.txt` de la SD: es solo cosa del
 > firmware. Si cambias solo estas constantes, no hace falta regrabar la SD, solo
-> el `.hex`.
-
-El reproductor HID (`firmware/rubberducky_reader_hid`) tiene las **mismas
-constantes** de jitter; la única diferencia es que `JITTER_KEY_MS` introduce la
-pausa aleatoria entre cada **token `H`** (pulsación) en lugar de entre caracteres
-de un `T`.
+> el `.hex`. Ambos firmwares (texto y HID) llevan las mismas constantes.
 
 ## Notas de versión
 

@@ -246,13 +246,12 @@ D 500</pre>
       <li>Abre <a href="../flasher/">la página Grabar firmware</a> y sube el <code>.ino.hex</code> correspondiente (<b>no</b> el <code>.with_bootloader.hex</code>).</li>
     </ol>
     <h3>Variación aleatoria de tiempos (jitter)</h3>
-    <p>El firmware añade una pequeña variación aleatoria a los tiempos (cada
-      <code>D</code> y el intervalo entre pulsaciones) para que la
-      cadencia no sea un metrónomo perfecto. Se ajusta con las constantes
+    <p>El firmware aplica <b>siempre</b> una pequeña variación aleatoria a los
+      tiempos (cada <code>D</code> y el intervalo entre pulsaciones) para que la
+      cadencia no sea un metrónomo perfecto. No es opcional. Las constantes
       <code>JITTER_DELAY_MS</code>, <code>JITTER_KEY_MS</code> y
-      <code>DELAY_MIN_MS</code> en el <code>.ino</code> (ponlas a
-      <code>0</code> para el comportamiento determinista). No cambia el formato ni
-      el <code>1.txt</code>.</p>
+      <code>DELAY_MIN_MS</code> del <code>.ino</code> solo ajustan su
+      <b>intensidad</b>. No cambia el formato ni el <code>1.txt</code>.</p>
     <p style="color:var(--muted);font-size:.86rem">En el editor, la casilla
       <b>Previsualizar jitter</b> refleja esa variación en el <b>simulador</b>
       (rango de tiempos estimado) para validar antes de flashear. El

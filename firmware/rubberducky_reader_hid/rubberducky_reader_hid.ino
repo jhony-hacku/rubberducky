@@ -45,14 +45,13 @@
 #define DELAY_ENUMERACION 2500  // ms para que el host reconozca el teclado
 
 // ===== Variacion aleatoria de tiempos (jitter) =====
-// Un teclado humano no pulsa con intervalos constantes. Estas constantes
-// introducen una pequena variacion aleatoria en los tiempos.
+// Un teclado humano no pulsa con intervalos constantes. El jitter SIEMPRE esta
+// activo (no es opcional): forma parte del comportamiento del reproductor. Estas
+// constantes solo ajustan su INTENSIDAD, no lo encienden ni lo apagan.
 //
 //   JITTER_DELAY_MS  amplitud (+/- ms) aplicada a cada D explicito del payload.
-//   JITTER_KEY_MS    pausa aleatoria maxima (0..N ms) entre cada token H de una linea.
+//   JITTER_KEY_MS    pausa aleatoria maxima (0..N ms) entre cada token H (pulsacion).
 //   DELAY_MIN_MS     piso minimo (ms) de un D tras aplicar la variacion (evita negativos).
-//
-// Pon JITTER_DELAY_MS y JITTER_KEY_MS a 0 para un comportamiento determinista.
 #define JITTER_DELAY_MS   120
 #define JITTER_KEY_MS     40
 #define DELAY_MIN_MS      0
@@ -145,8 +144,7 @@ void runFile(const char* nombreArchivo) {
 //  Tiempo con variacion aleatoria (jitter) para los D
 // =========================================================
 void delayJitter(long base) {
-  long ms = base;
-  if (JITTER_DELAY_MS > 0) ms += random(-JITTER_DELAY_MS, JITTER_DELAY_MS + 1);
+  long ms = base + random(-JITTER_DELAY_MS, JITTER_DELAY_MS + 1);
   if (ms < DELAY_MIN_MS) ms = DELAY_MIN_MS;
   if (ms > 0) delay(ms);
 }
@@ -180,7 +178,7 @@ void ejecutar(char* l) {
       while (tok != NULL) {
         long v = strtol(tok, NULL, 16);           // 0xKKMM
         tap((v >> 8) & 0xFF, v & 0xFF);
-        if (JITTER_KEY_MS > 0) delay(random(0, JITTER_KEY_MS + 1));
+        delay(random(0, JITTER_KEY_MS + 1));   // jitter entre pulsaciones (siempre)
         tok = strtok(NULL, " ");
       }
       break;
