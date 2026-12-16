@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Duckymicro Studio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cellipse cx='22' cy='34' rx='15' ry='9' fill='%23F2D24B'/%3E%3Ccircle cx='33' cy='20' r='9' fill='%23F7DE66'/%3E%3Cpath d='M41 20 l7 2 -7 3 z' fill='%23f2542d'/%3E%3Ccircle cx='34' cy='18' r='1.7' fill='%2332292f'/%3E%3C/svg%3E">
-<meta name="claude:search" content="Duckymicro Studio: compilador, validador y simulador de DuckyScript para un Arduino Pro Micro, con logo de patito de hule. Barra lateral de acciones con atajos de teclado (Ctrl+Enter compila). Convierte DuckyScript al formato plano DuckyFlat que un lector minimo ejecuta sin interpretar. Interfaz estilo editor online.">
+<meta name="claude:search" content="Duckymicro Studio: compilador, validador y simulador de DuckyScript para un Arduino Pro Micro, con logo de patito de hule. Barra lateral de acciones con atajos de teclado (Ctrl+Enter compila) y selector de layout de teclado. Resuelve el layout al compilar y emite el formato plano DuckyFlat-HID v2 (keycodes HID crudos: keycode+modificador) que un reproductor HID minimo ejecuta sin interpretar ni tablas de idioma. Interfaz estilo editor online.">
 <style>
   :root{
     --bg:#d1e3dd; --panel:#ffffff; --ink:#32292f; --muted:#575366;
@@ -50,6 +50,10 @@
   .runbtn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);border:0;font-weight:700;font-size:.9rem;padding:9px 16px;border-radius:9px;cursor:pointer}
   .runbtn:hover{filter:brightness(1.05)}
   .runbtn kbd{font:inherit;font-size:.72rem;background:rgba(255,255,255,.22);padding:1px 6px;border-radius:5px}
+  .toprow{display:flex;align-items:center;gap:12px}
+  .laysel{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+  .laysel select{font:inherit;font-size:.82rem;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px;cursor:pointer}
+  .laysel select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 
   .wrap{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;min-height:0}
   @media (max-width:860px){.wrap{grid-template-columns:1fr;overflow:auto}}
@@ -169,10 +173,16 @@
         </svg>
         <div>
           <div class="name">Ducky<span class="m">micro</span></div>
-          <div class="tag">compilador DuckyScript &rarr; DuckyFlat</div>
+          <div class="tag">compilador DuckyScript &rarr; DuckyFlat-HID</div>
         </div>
       </div>
-      <button class="runbtn" id="btnRun">Compilar <kbd>Ctrl&nbsp;&#8629;</kbd></button>
+      <div class="toprow">
+        <label class="laysel" title="Distribucion del teclado del PC destino (resuelta al compilar)">
+          <span>Layout</span>
+          <select id="selLayout" aria-label="Layout de teclado destino"></select>
+        </label>
+        <button class="runbtn" id="btnRun">Compilar <kbd>Ctrl&nbsp;&#8629;</kbd></button>
+      </div>
     </header>
 
     <div class="wrap">
@@ -198,10 +208,13 @@
   </div>
 </div>
 
+<script src="layouts.js"></script>
 <script>
 // ============================================================
 // DuckyScript Studio - motor compartido (compilador + validador)
-// Convierte DuckyScript (subconjunto) al formato plano "DuckyFlat".
+// Compila DuckyScript (subconjunto) al formato plano "DuckyFlat-HID v2":
+// resuelve el LAYOUT en el compilador y emite keycodes HID crudos
+// (keycode + modificador). El firmware pasa a ser un reproductor HID puro.
 // El mismo codigo corre en el navegador (index.html) y en Node.
 // ============================================================
 (function (root) {
@@ -216,6 +229,24 @@
     "ESC","ESCAPE","INSERT","TAB","CAPSLOCK","SPACE"
   ]);
   var MODS = new Set(["CTRL","CONTROL","SHIFT","ALT","GUI","WINDOWS"]);
+
+  // ---- Tablas HID (solo las usa compile(); analyze/run no cambian) ----
+  // Nombre de tecla no-modificadora -> keycode HID (USB HID Usage Table, pag 0x07).
+  var KEY_HID = {
+    ENTER:0x28, ESC:0x29, ESCAPE:0x29, BACKSPACE:0x2A, TAB:0x2B, SPACE:0x2C,
+    CAPSLOCK:0x39, PRINTSCREEN:0x46, INSERT:0x49, HOME:0x4A, PAGEUP:0x4B,
+    DELETE:0x4C, DEL:0x4C, END:0x4D, PAGEDOWN:0x4E,
+    RIGHT:0x4F, RIGHTARROW:0x4F, LEFT:0x50, LEFTARROW:0x50,
+    DOWN:0x51, DOWNARROW:0x51, UP:0x52, UPARROW:0x52,
+    MENU:0x65, APP:0x65
+  };
+  for(var _fk=1; _fk<=12; _fk++){ KEY_HID["F"+_fk]=0x3A+(_fk-1); }   // F1..F12 = 0x3A..0x45
+  // Nombre de modificador -> bit del bitmask (AltGr sale del layout, no se escribe a mano).
+  var MOD_BIT = { CTRL:0x01, CONTROL:0x01, SHIFT:0x02, ALT:0x04, GUI:0x08, WINDOWS:0x08 };
+
+  function layoutMap(name){ var all = root.DuckyLayouts || {}; return all[name] || null; }
+  function hex2(n){ var s=(n & 0xFF).toString(16).toUpperCase(); return s.length<2 ? "0"+s : s; }
+
   function isKeyTok(t){
     if(t.length===1){ return true; }
     if(KEYS.has(t)){ return true; }
@@ -553,29 +584,72 @@
     return {out:out,log:log,trunc:r.trunc,vars:r.vars,timeMin:tMin,timeMax:tMax,jitter:!!j};
   }
 
-  function compile(src){
+  // Keycode HID de la tecla NO-modificadora de un combo/tecla.
+  // Igual que keyInstr2USBBytes de duckencoder: para un caracter de 1 letra usa
+  // el keycode de ese caracter en el layout (ignorando su propio modificador).
+  function keycodeOf(tok, lmap){
+    var up = tok.toUpperCase();
+    if(KEY_HID[up] !== undefined){ return KEY_HID[up]; }
+    if(tok.length === 1 && lmap){
+      var e = lmap[tok.codePointAt(0)];
+      return e ? e[0] : null;
+    }
+    return null;
+  }
+
+  // compile(src, layout): DuckyFlat-HID v2. 'layout' por defecto 'es'.
+  // Emite lineas 'H KKMM ...' (keycode+modificador, 4 hex) y 'D ms'.
+  function compile(src, layout){
+    layout = layout || "es";
     var ana=analyze(src);
-    if(ana.errors.length){ return {errors:ana.errors, warnings:ana.warnings, output:null}; }
-    var outLines=[];
+    var warnings=ana.warnings.slice();
+    if(ana.errors.length){ return {errors:ana.errors, warnings:warnings, output:null}; }
+    var lmap=layoutMap(layout);
+    if(!lmap){ return {errors:[{n:0,msg:"layout desconocido: "+layout}], warnings:warnings, output:null}; }
+
+    var TOK_PER_LINE=50;          // "H " + 50 tokens*4hex + 49 espacios = 251 <= 256
+    var outLines=[], pending=[], missing=[];
+    function flush(){
+      while(pending.length){ outLines.push("H "+pending.splice(0,TOK_PER_LINE).join(" ")); }
+    }
     var H={
       type:function(s){
-        if(s.length===0){ outLines.push("T "); return; }
-        for(var i=0;i<s.length;i+=CHUNK){ outLines.push("T "+s.slice(i,i+CHUNK)); }
+        for(var i=0;i<s.length;i++){
+          var cp=s.codePointAt(i);
+          var e=lmap[cp];
+          if(e){ pending.push(hex2(e[0])+hex2(e[1])); }
+          else { warnings.push({n:0,msg:"caracter sin tecla en el layout '"+layout+"': "+JSON.stringify(s.charAt(i))+" (se omite)"}); }
+          if(cp>0xFFFF){ i++; }   // consume el par suplente (no estara en el layout igualmente)
+        }
       },
-      keys:function(toks){ outLines.push("K "+toks.join(" ")); },
-      delay:function(ms){ outLines.push("D "+ms); }
+      keys:function(toks){
+        var mod=0, keyTok=null;
+        for(var i=0;i<toks.length;i++){
+          var up=toks[i].toUpperCase();
+          if(MOD_BIT[up]!==undefined){ mod|=MOD_BIT[up]; }
+          else { keyTok=toks[i]; }     // la ultima no-modificadora es la tecla
+        }
+        if(keyTok===null){ pending.push(hex2(0)+hex2(mod)); return; }   // solo modificadores
+        var kc=keycodeOf(keyTok, lmap);
+        if(kc===null){ warnings.push({n:0,msg:"tecla sin keycode HID: '"+keyTok+"' (se omite)"}); return; }
+        pending.push(hex2(kc)+hex2(mod));
+      },
+      delay:function(ms){ flush(); outLines.push("D "+ms); }   // el delay corta el bloque H
     };
     var r=run(ana,H);
+    flush();
     var header=[
-      "# DuckyFlat v1 - generado por DuckyScript Studio",
-      "# T=texto (Keyboard.print)  K=teclas/combos  D=delay(ms)  #=comentario",
+      "# DuckyFlat-HID v2  ·  layout="+layout+"  ·  generado por Duckymicro",
+      "# H KKMM (keycode+modificador, 4 hex)  ·  D=delay(ms)  ·  #=comentario",
       "# Copia este contenido a la SD como 1.txt (o 2.txt para el switch)",
       "# acciones: "+outLines.length+(r.trunc?"  [TRUNCADO: limite de pasos]":"")
     ];
-    return {errors:[], warnings:ana.warnings, output:header.concat(outLines).join("\n")+"\n", truncated:r.trunc, count:outLines.length};
+    return {errors:[], warnings:warnings, output:header.concat(outLines).join("\n")+"\n",
+      truncated:r.trunc, count:outLines.length, layout:layout};
   }
 
-  var api={ analyze:analyze, run:run, simulate:simulate, compile:compile, evalExpr:evalExpr, MODS:MODS, KEYS:KEYS, LINE_MAX:LINE_MAX };
+  var api={ analyze:analyze, run:run, simulate:simulate, compile:compile, evalExpr:evalExpr,
+    MODS:MODS, KEYS:KEYS, KEY_HID:KEY_HID, MOD_BIT:MOD_BIT, layoutMap:layoutMap, LINE_MAX:LINE_MAX };
   if(typeof module!=="undefined" && module.exports){ module.exports=api; }
   root.DuckyEngine=api;
 })(typeof window!=="undefined"?window:globalThis);
@@ -629,6 +703,28 @@ var EXAMPLE = [
 ].join("\n");
 
 editor.value = EXAMPLE;
+
+/* ---- Selector de layout (resuelto al compilar) ---- */
+var LAYOUT_NAMES = {
+  be:"Belga", br:"Portugues (Brasil)", ca:"Canadiense (FR)", ch:"Suizo", cm:"Camerunes",
+  cs:"Checo", de:"Aleman", dk:"Danes", es:"Espanol", fi:"Finlandes", fr:"Frances",
+  gb:"Ingles (Reino Unido)", hr:"Croata", it:"Italiano", no:"Noruego", pt:"Portugues (Portugal)",
+  ru:"Ruso", si:"Esloveno", sv:"Sueco", tr:"Turco", us:"Ingles (EE. UU.)"
+};
+var DEFAULT_LAYOUT = "es";
+(function fillLayouts(){
+  var sel = $("selLayout");
+  var keys = Object.keys(window.DuckyLayouts || {}).sort();
+  if(!keys.length){ keys = [DEFAULT_LAYOUT]; }
+  keys.forEach(function(k){
+    var o = document.createElement("option");
+    o.value = k;
+    o.textContent = (LAYOUT_NAMES[k] || k) + " (" + k + ")";
+    if(k === DEFAULT_LAYOUT){ o.selected = true; }
+    sel.appendChild(o);
+  });
+})();
+function currentLayout(){ var s=$("selLayout"); return (s && s.value) || DEFAULT_LAYOUT; }
 
 function updateStats(){
   var raw = editor.value.split(/\r?\n/);
@@ -686,12 +782,12 @@ function simular(){
 
 function compilar(){
   showRes(); clearRes();
-  var c = E.compile(editor.value);
+  var c = E.compile(editor.value, currentLayout());
   lastCompiled = c.errors.length ? null : c.output;
   if(c.errors.length){ add(msg("err","&#10006; Corrige los errores antes de compilar ("+c.errors.length+").")); c.errors.forEach(function(e){ add(msg("err",loc(e.n)+esc(e.msg))); }); return null; }
-  add(c.truncated ? msg("warn","&#9650; Compilado truncado por limite de pasos: hay un bucle demasiado grande o infinito.") : msg("ok","&#10004; Compilado correcto: <b>"+c.count+"</b> acciones planas."));
+  add(c.truncated ? msg("warn","&#9650; Compilado truncado por limite de pasos: hay un bucle demasiado grande o infinito.") : msg("ok","&#10004; Compilado correcto: <b>"+c.count+"</b> acciones &middot; layout <b>"+esc(c.layout)+"</b>."));
   c.warnings.forEach(function(w){ add(msg("warn","&#9650; "+loc(w.n)+esc(w.msg))); });
-  var h=document.createElement("div"); h.innerHTML="<h3 style='margin:12px 0 6px'>Formato DuckyFlat (cópialo a la SD como 1.txt)</h3>"; add(h);
+  var h=document.createElement("div"); h.innerHTML="<h3 style='margin:12px 0 6px'>Formato DuckyFlat-HID v2 (cópialo a la SD como 1.txt)</h3>"; add(h);
   var pre=document.createElement("pre"); pre.className="flat"; pre.textContent=c.output; add(pre);
   var row=document.createElement("div"); row.className="row";
   var bC=document.createElement("button"); bC.className="primary"; bC.textContent="Copiar compilado";

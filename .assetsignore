@@ -3,6 +3,8 @@
 .vscode/
 firmware/
 docs/
+tools/
+tests/
 README.md
 wrangler.toml
 .assetsignore

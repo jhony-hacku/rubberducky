@@ -1,0 +1,27 @@
+Verificando 21 layouts contra duckencoder.py
+
+  be  OK     108 chars con entrada, 108 coinciden
+  br  OK     100 chars con entrada, 100 coinciden
+  ca  OK     117 chars con entrada, 117 coinciden
+  ch  OK     106 chars con entrada, 106 coinciden
+  cm  OK      99 chars con entrada,  99 coinciden
+  cs  OK      95 chars con entrada,  95 coinciden
+  de  OK     109 chars con entrada, 109 coinciden
+  dk  OK     110 chars con entrada, 110 coinciden
+  es  OK     101 chars con entrada, 101 coinciden  [2 concat-quirk OR-colapsados]
+      quirk U+007B '{' : duckencoder escribe 2 bytes de mod; token HID = 2F42
+      quirk U+007D '}' : duckencoder escribe 2 bytes de mod; token HID = 3042
+  fi  OK     103 chars con entrada, 103 coinciden
+  fr  OK     108 chars con entrada, 108 coinciden
+  gb  OK     104 chars con entrada, 104 coinciden
+  hr  OK     104 chars con entrada, 104 coinciden
+  it  OK      99 chars con entrada,  99 coinciden
+  no  OK     112 chars con entrada, 112 coinciden
+  pt  OK     104 chars con entrada, 104 coinciden
+  ru  OK       1 chars con entrada,   1 coinciden
+  si  OK     104 chars con entrada, 104 coinciden
+  sv  OK     111 chars con entrada, 111 coinciden
+  tr  OK      96 chars con entrada,  96 coinciden
+  us  OK      96 chars con entrada,  96 coinciden
+
+Resumen: 4704 codepoints*layout comprobados, 0 fallos, 2 concat-quirks (no son fallos).

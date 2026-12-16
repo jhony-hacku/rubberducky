@@ -9,9 +9,25 @@ Proyecto para Arduino Pro Micro / Leonardo (ATmega32u4) que ejecuta payloads de
 teclado (estilo DuckyScript) leyéndolos desde una tarjeta SD.
 
 La idea central: **el intérprete no vive en el microcontrolador**. Un compilador
-web convierte el DuckyScript al formato plano `DuckyFlat`, y el Arduino solo
-ejecuta ese formato línea por línea. Así el Pro Micro queda casi sin carga de RAM
-(no hay variables, ni evaluador de expresiones, ni control de flujo a bordo).
+web convierte el DuckyScript a un formato plano, y el Arduino solo ejecuta ese
+formato línea por línea. Así el Pro Micro queda casi sin carga de RAM (no hay
+variables, ni evaluador de expresiones, ni control de flujo a bordo).
+
+### Dos modos de salida
+
+| | DuckyFlat v1 (texto) | **DuckyFlat-HID v2 (keycodes)** |
+|-|----------------------|---------------------------------|
+| Firmware | `firmware/rubberducky_reader` | `firmware/rubberducky_reader_hid` |
+| Librería | `Keyboard` (de Arduino) | **HID-Project** (de NicoHood) |
+| `.txt` | texto legible (`T notepad`) | keycodes HID (`H 1100 1200 ...`) |
+| Layout | se fija en el firmware (regrabar para cambiar) | **se resuelve al compilar** (se elige por payload) |
+| Spec | [`docs/formato.md`](docs/formato.md) | [`docs/formato-hid.md`](docs/formato-hid.md) |
+
+En **v2** el layout se resuelve en el compilador (modelo de
+[duckencoder.py](https://github.com/mame82/duckencoder.py), 21 layouts
+verificados): el firmware es un reproductor HID puro, sin tablas de idioma.
+El coste es que el `.txt` deja de ser legible y **queda atado al idioma** con el
+que se compiló. La versión de texto (v1) se mantiene como alternativa.
 
 > **Uso previsto:** equipos propios, un laboratorio aislado (máquinas virtuales
 > que controlas) o pruebas de seguridad **autorizadas por escrito**. Inyectar
@@ -23,15 +39,26 @@ ejecuta ese formato línea por línea. Así el Pro Micro queda casi sin carga de
 rubberducky/
 ├── README.md
 ├── firmware/
-│   └── rubberducky_reader/
-│       └── rubberducky_reader.ino   Lector mínimo (ejecuta DuckyFlat)
+│   ├── rubberducky_reader/
+│   │   └── rubberducky_reader.ino       Lector de texto (DuckyFlat v1, lib Keyboard)
+│   └── rubberducky_reader_hid/
+│       └── rubberducky_reader_hid.ino   Reproductor HID (DuckyFlat-HID v2, HID-Project)
 ├── web/
-│   └── index.html                   DuckyScript Studio (compila/valida/simula)
+│   ├── index.html                   Duckymicro Studio (compila/valida/simula)
+│   ├── layouts.js                   Bundle de los 21 layouts (lo carga el navegador)
+│   └── layouts/                     Un JSON por layout (datos canónicos, para verificar)
 ├── docs/
-│   └── formato.md                   Especificación del formato DuckyFlat
+│   ├── formato.md                   Especificación DuckyFlat v1 (texto)
+│   └── formato-hid.md               Especificación DuckyFlat-HID v2 (keycodes)
+├── tools/
+│   ├── gen_layouts.py               Genera web/layouts/*.json + layouts.js desde duckencoder
+│   ├── verify_layouts.py            Verifica los 21 layouts contra duckencoder.py
+│   └── engine_test.js               Prueba de humo del compilador v2 (Node)
 └── tests/
     ├── demo.ducky                   Script de prueba en DuckyScript
-    ├── demo.compiled.txt            Su salida compilada (referencia)
+    ├── demo.compiled.txt            Salida v1 (texto, referencia)
+    ├── demo.es.hid.txt              Salida v2 (keycodes HID, layout es)
+    ├── verify_layouts.out.txt       Resultado de la verificación de layouts
     └── README.md
 ```
 
@@ -39,10 +66,23 @@ rubberducky/
 
 1. Abre `web/index.html` en el navegador (o la versión publicada en claude.ai).
 2. Escribe tu DuckyScript, pulsa **Validar** y **Simular** para revisarlo.
-3. Pulsa **Compilar**: obtienes el formato `DuckyFlat`.
+3. Elige el **Layout** del teclado del PC destino (arriba, junto a *Compilar*;
+   por defecto `es`) y pulsa **Compilar**: obtienes el formato `DuckyFlat-HID v2`.
 4. Guarda esa salida en la raíz de la SD como `1.txt` (o `2.txt` si usas el switch).
-5. Sube `firmware/rubberducky_reader/rubberducky_reader.ino` al Pro Micro una sola
-   vez. A partir de ahí, para cambiar el payload solo reemplazas el `.txt` de la SD.
+5. Sube `firmware/rubberducky_reader_hid/rubberducky_reader_hid.ino` al Pro Micro
+   una sola vez (necesita la librería **HID-Project**, ver abajo). A partir de ahí,
+   para cambiar el payload —o el idioma— solo reemplazas el `.txt` de la SD, sin
+   regrabar.
+
+> Si prefieres el `.txt` legible, usa el modo de texto: compila con el compilador
+> v1 y sube `firmware/rubberducky_reader/rubberducky_reader.ino` (lib `Keyboard`).
+
+### Instalar HID-Project (solo para el reproductor HID)
+
+En el Arduino IDE: **Herramientas → Administrar bibliotecas…**, busca
+**HID-Project** (de NicoHood) e **Instala**. Luego abre
+`firmware/rubberducky_reader_hid/rubberducky_reader_hid.ino` y graba como de
+costumbre.
 
 ## Conexión de la SD (SPI del Pro Micro)
 
@@ -63,33 +103,42 @@ un extremo del switch al pin elegido y el otro a GND (usa `INPUT_PULLUP`).
 
 ## Layout del teclado (importante)
 
-El layout se define en el **firmware**, no en la web ni en el `.txt`. El lector
-arranca con `KeyboardLayout_es_ES`.
-
 **Debe coincidir con la distribución del teclado del PC destino, no con el tuyo.**
-Si no coincide, las letras y números salen bien, pero los símbolos
-`@ \ | # ~ { } [ ]` y las tildes/ñ salen cambiados.
+Si no coincide, los símbolos `@ \ | # ~ { } [ ]` y las tildes/ñ salen cambiados.
 
-Layouts disponibles en la librería Keyboard de Arduino (según versión):
+Dónde se elige el layout depende del modo:
 
-```
-en_US   es_ES   de_DE   fr_FR   it_IT   pt_PT   sv_SE   da_DK   hu_HU
-```
+- **Reproductor HID (v2, recomendado):** el layout se resuelve **al compilar**.
+  Elígelo en el desplegable **Layout** de la web (por defecto `es`) antes de
+  pulsar *Compilar*. Están los 21 layouts de duckencoder: `be, br, ca, ch, cm,
+  cs, de, dk, es, fi, fr, gb, hr, it, no, pt, ru, si, sv, tr, us`. Cambiar de
+  idioma solo exige recompilar el `.txt`, **no regrabar el firmware**. El `.txt`
+  queda atado a ese idioma.
 
-### Cómo cambiarlo
-
-1. En `firmware/rubberducky_reader/rubberducky_reader.ino`, edita la línea:
-   ```cpp
-   Keyboard.begin(KeyboardLayout_es_ES);   // cambia es_ES por el layout destino
-   ```
-2. Compila (`Sketch → Export Compiled Binary`).
-3. Regraba el firmware (flasher web o Arduino IDE).
-
-El payload de la SD (`1.txt`) **no cambia**; el layout es solo cosa del firmware.
+- **Lector de texto (v1):** el layout se fija en el **firmware**
+  (`Keyboard.begin(KeyboardLayout_es_ES)`), y cambiarlo exige regrabar. Ver
+  [`docs/formato.md`](docs/formato.md).
 
 > No hay detección automática: el teclado USB no puede saber la distribución del
-> PC. Si usas varios idiomas, ten un `.hex` por layout o evita símbolos
-> problemáticos en los `STRING`.
+> PC destino; por eso hay que decírselo (al compilar en v2, o en el firmware en
+> v1).
+
+### Verificar los layouts
+
+Los 21 layouts se generan desde las `resources/` de
+[duckencoder.py](https://github.com/mame82/duckencoder.py) y se verifican contra
+su salida. Para reproducirlo:
+
+```bash
+git clone https://github.com/mame82/duckencoder.py /ruta/duckencoder
+python -I tools/gen_layouts.py    /ruta/duckencoder web web/layouts.js   # (re)generar
+python -I tools/verify_layouts.py /ruta/duckencoder web                  # verificar
+node tools/engine_test.js                                                # compilador
+```
+
+El último resultado guardado está en
+[`tests/verify_layouts.out.txt`](tests/verify_layouts.out.txt) (0 fallos en 4704
+comprobaciones codepoint×layout).
 
 ## Variación aleatoria de tiempos (jitter)
 
@@ -121,6 +170,11 @@ siempre la misma secuencia.
 > No cambia el formato DuckyFlat ni el `.txt` de la SD: es solo cosa del
 > firmware. Si cambias solo estas constantes, no hace falta regrabar la SD, solo
 > el `.hex`.
+
+El reproductor HID (`firmware/rubberducky_reader_hid`) tiene las **mismas
+constantes** de jitter; la única diferencia es que `JITTER_KEY_MS` introduce la
+pausa aleatoria entre cada **token `H`** (pulsación) en lugar de entre caracteres
+de un `T`.
 
 ## Notas de versión
 

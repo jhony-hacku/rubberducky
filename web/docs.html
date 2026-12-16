@@ -138,7 +138,7 @@
     <p>El firmware se graba <b>una sola vez</b>. Después, para cambiar el payload solo reemplazas el archivo de la SD.</p>
     <ol>
       <li>Escribe tu script en el editor, en DuckyScript.</li>
-      <li>Compila con <kbd>Ctrl+Enter</kbd>. Aparece el formato DuckyFlat.</li>
+      <li>Elige el <b>Layout</b> del teclado destino y compila con <kbd>Ctrl+Enter</kbd>. Aparece el formato DuckyFlat-HID v2.</li>
       <li>Descarga con <kbd>Ctrl+S</kbd>: se baja <code>1.txt</code>.</li>
       <li>Copia <code>1.txt</code> a la <b>raíz</b> de la microSD (FAT32). Nombre exacto <code>1.txt</code> (o <code>2.txt</code> con switch).</li>
       <li>Inserta la microSD en el módulo.</li>
@@ -189,27 +189,28 @@ saludar</pre>
     <p>ENTER, TAB, SPACE, ESC, DELETE/DEL, BACKSPACE, INSERT, HOME, END, PAGEUP, PAGEDOWN, CAPSLOCK, flechas, F1–F12, y caracteres sueltos. Combos: CTRL/CONTROL, SHIFT, ALT, GUI/WINDOWS.</p>
     <pre>GUI r
 CTRL ALT DELETE</pre>
-    <h3>Formato DuckyFlat (la salida)</h3>
-    <p>Lo que lee el Arduino: <code>T</code> texto, <code>K</code> teclas/combo, <code>D</code> delay(ms), <code>#</code> comentario.</p>
-    <pre>T notepad
-K ENTER
+    <h3>Formato DuckyFlat-HID v2 (la salida)</h3>
+    <p>Lo que lee el Arduino: <code>H</code> keystrokes (tokens <code>KKMM</code> = keycode + modificador, 4 hex), <code>D</code> delay(ms), <code>#</code> comentario. El <b>layout se resuelve al compilar</b>, así que el <code>.txt</code> lleva keycodes crudos y queda atado a un idioma.</p>
+    <pre># notepad + ENTER
+H 1100 1200 1700 0800 1300 0400 0700
+H 2800
 D 500</pre>
+    <p style="color:var(--muted);font-size:.86rem">Detalle completo en <code>docs/formato-hid.md</code>. El reproductor HID necesita la librería <b>HID-Project</b> (NicoHood).</p>
   </section>
 
   <!-- Layout -->
   <section class="card" id="layout">
     <h2>Layout del teclado (importante)</h2>
-    <p>El layout se define en el <b>firmware</b>, no en la web ni en el <code>.txt</code>. Arranca con <code>KeyboardLayout_es_ES</code>.</p>
-    <div class="note"><b>Debe coincidir con el teclado del PC destino</b>, no con el tuyo. Si no coincide, las letras y números salen bien, pero los símbolos <code>@ \ | # ~ { } [ ]</code> y las tildes/ñ salen cambiados.</div>
-    <h3>Disponibles</h3>
-    <pre>en_US   es_ES   de_DE   fr_FR   it_IT   pt_PT   sv_SE   da_DK   hu_HU</pre>
-    <h3>Cómo cambiarlo</h3>
+    <p>En el modo HID v2 el layout se resuelve <b>al compilar</b>: elígelo en el desplegable <b>Layout</b> (arriba, junto a <i>Compilar</i>; por defecto <code>es</code>). El mismo <code>@</code> sale <code>1F02</code> en <code>us</code> (Shift+2) y <code>1F40</code> en <code>es</code> (AltGr+2).</p>
+    <div class="note"><b>Debe coincidir con el teclado del PC destino</b>, no con el tuyo. Si no coincide, los símbolos <code>@ \ | # ~ { } [ ]</code> y las tildes/ñ salen cambiados. Un carácter que no exista en el layout se omite con un <i>warning</i>.</div>
+    <h3>Disponibles (21, de duckencoder)</h3>
+    <pre>be br ca ch cm cs de dk es fi fr gb hr it no pt ru si sv tr us</pre>
+    <h3>Cómo cambiar de idioma</h3>
     <ol>
-      <li>En <code>rubberducky_reader.ino</code> edita <code>Keyboard.begin(KeyboardLayout_es_ES);</code></li>
-      <li>Compila (<code>Sketch → Export Compiled Binary</code>).</li>
-      <li>Regraba el firmware. El <code>1.txt</code> no cambia.</li>
+      <li>Elige otro layout en el desplegable y pulsa <b>Compilar</b>.</li>
+      <li>Copia el nuevo <code>1.txt</code> a la SD. <b>No</b> hace falta regrabar el firmware.</li>
     </ol>
-    <p style="color:var(--muted);font-size:.86rem">No hay detección automática: el teclado USB no puede saber la distribución del PC.</p>
+    <p style="color:var(--muted);font-size:.86rem">No hay detección automática: el teclado USB no puede saber la distribución del PC, por eso se elige al compilar. (En el modo de texto v1, el layout se fija en el firmware con <code>Keyboard.begin(...)</code>.)</p>
   </section>
 
   <!-- Atajos -->
@@ -231,24 +232,25 @@ D 500</pre>
   <!-- Firmware -->
   <section class="card" id="firmware">
     <h2>Grabar el firmware</h2>
-    <p>Solo la primera vez (o si cambias el layout). Dos formas:</p>
+    <p>Solo la primera vez. Después, para cambiar el payload <b>o el idioma</b>, basta reemplazar el <code>1.txt</code> de la SD.</p>
+    <div class="note">El reproductor HID v2 necesita la librería <b>HID-Project</b> (NicoHood): en el IDE, <code>Herramientas → Administrar bibliotecas…</code>, busca «HID-Project» e instala.</div>
     <h3>Arduino IDE</h3>
     <ol>
-      <li>Abre <code>firmware/rubberducky_reader/</code>.</li>
+      <li>Abre <code>firmware/rubberducky_reader_hid/</code> (modo HID v2) o <code>firmware/rubberducky_reader/</code> (modo texto v1).</li>
       <li>Placa: <b>SparkFun Pro Micro</b> (o <b>Arduino Leonardo</b>), procesador ATmega32u4 5V/16 MHz.</li>
       <li>Pulsa Upload.</li>
     </ol>
     <h3>Flasher web (Web Serial)</h3>
     <ol>
       <li>En el IDE: <code>Sketch → Export Compiled Binary</code>.</li>
-      <li>Abre <a href="../flasher/">la página Grabar firmware</a> y sube <code>rubberducky_reader.ino.hex</code> (el de ~45 KB, <b>no</b> el <code>.with_bootloader.hex</code>).</li>
+      <li>Abre <a href="../flasher/">la página Grabar firmware</a> y sube el <code>.ino.hex</code> correspondiente (<b>no</b> el <code>.with_bootloader.hex</code>).</li>
     </ol>
     <h3>Variación aleatoria de tiempos (jitter)</h3>
-    <p>El lector añade una pequeña variación aleatoria a los tiempos (cada
-      <code>D</code> y el intervalo entre teclas de un <code>T</code>) para que la
+    <p>El firmware añade una pequeña variación aleatoria a los tiempos (cada
+      <code>D</code> y el intervalo entre pulsaciones) para que la
       cadencia no sea un metrónomo perfecto. Se ajusta con las constantes
       <code>JITTER_DELAY_MS</code>, <code>JITTER_KEY_MS</code> y
-      <code>DELAY_MIN_MS</code> en <code>rubberducky_reader.ino</code> (ponlas a
+      <code>DELAY_MIN_MS</code> en el <code>.ino</code> (ponlas a
       <code>0</code> para el comportamiento determinista). No cambia el formato ni
       el <code>1.txt</code>.</p>
     <p style="color:var(--muted);font-size:.86rem">En el editor, la casilla

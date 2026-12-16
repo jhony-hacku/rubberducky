@@ -1,15 +1,39 @@
 # Pruebas
 
-## demo.ducky → demo.compiled.txt
-
 `demo.ducky` es un script de prueba que ejercita variables, expresiones, `WHILE`,
-`IF/ELSE` y `FUNCTION`. `demo.compiled.txt` es su salida esperada en formato
-DuckyFlat (generada con el compilador de la web).
+`IF/ELSE` y `FUNCTION`. Tiene dos salidas de referencia:
 
-### Probar la compilación
+- `demo.compiled.txt` — **DuckyFlat v1** (texto), para el lector de texto.
+- `demo.es.hid.txt` — **DuckyFlat-HID v2** (keycodes HID, layout `es`), para el
+  reproductor HID.
 
-Abre `../web/index.html`, pega el contenido de `demo.ducky`, pulsa **Compilar** y
-compara el resultado con `demo.compiled.txt`: deben coincidir.
+## Verificación automática (recomendado)
+
+Desde la raíz del repo, con Node y Python instalados:
+
+```bash
+node tools/engine_test.js                 # compilador v2: tokens conocidos, combos, troceado
+# (requiere clonar duckencoder.py; ver README principal)
+python -I tools/verify_layouts.py /ruta/duckencoder web
+```
+
+El resultado guardado de la verificación de los 21 layouts está en
+`verify_layouts.out.txt`.
+
+## demo.ducky → demo.es.hid.txt (formato HID v2)
+
+Abre `../web/index.html`, pega el contenido de `demo.ducky`, elige el layout
+**es**, pulsa **Compilar** y compara el resultado con `demo.es.hid.txt`: deben
+coincidir. Para regenerarlo desde la línea de comandos:
+
+```bash
+node -e 'require("fs");' # ver tools/engine_test.js para cargar el motor desde index.html
+```
+
+## demo.ducky → demo.compiled.txt (formato de texto v1)
+
+Igual, pero con el compilador de texto v1 (rama `main`): compara con
+`demo.compiled.txt`.
 
 ### Probar en el hardware
 
