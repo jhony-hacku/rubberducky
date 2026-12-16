@@ -64,7 +64,7 @@
   textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
   .stats{padding:8px 14px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap}
   .jitter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
-  .jitter label.chk{display:flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer}
+  .jitter .jlabel{color:var(--ink);font-weight:600}
   .jitter .jnum{width:58px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:5px;padding:2px 5px;font:inherit}
   .jitter .jnum:disabled{opacity:.45}
   .jitter .jnote{margin-left:auto;font-style:italic;opacity:.8}
@@ -191,10 +191,10 @@
         <textarea id="editor" spellcheck="false" aria-label="Editor de script"></textarea>
         <div class="stats" id="stats"></div>
         <div class="jitter" id="jitterBar">
-          <label class="chk"><input type="checkbox" id="chkJitter"> Previsualizar jitter</label>
-          <span>D &plusmn;<input type="number" id="jitDelay" class="jnum" min="0" step="10" value="120" disabled aria-label="Amplitud de jitter para DELAY (ms)"> ms</span>
-          <span>teclas 0&ndash;<input type="number" id="jitKey" class="jnum" min="0" step="5" value="40" disabled aria-label="Jitter entre teclas (ms)"> ms</span>
-          <span class="jnote">solo simulación · el compilado no cambia</span>
+          <span class="jlabel">Jitter (previsualización)</span>
+          <span>D &plusmn;<input type="number" id="jitDelay" class="jnum" min="0" step="10" value="120" aria-label="Amplitud de jitter para DELAY (ms)"> ms</span>
+          <span>teclas 0&ndash;<input type="number" id="jitKey" class="jnum" min="0" step="5" value="40" aria-label="Jitter entre teclas (ms)"> ms</span>
+          <span class="jnote">siempre activo en el firmware · el compilado no cambia</span>
         </div>
       </section>
 
@@ -755,7 +755,8 @@ function validar(){
 }
 
 function getJitterOpts(){
-  if(!$("chkJitter").checked){ return undefined; }
+  // El jitter del firmware es siempre activo; el simulador siempre lo previsualiza.
+  // Los campos solo ajustan su intensidad (como las constantes del .ino).
   var d=Number.parseInt($("jitDelay").value,10); if(Number.isNaN(d)||d<0){ d=0; }
   var k=Number.parseInt($("jitKey").value,10); if(Number.isNaN(k)||k<0){ k=0; }
   return {jitter:{delayAmp:d, keyAmp:k, delayMin:0}};
@@ -842,10 +843,9 @@ $("btnCopiar").onclick=copiarFuente;
 $("btnEjemplo").onclick=ejemplo;
 $("btnLimpiar").onclick=limpiar;
 
-/* ---- Previsualizacion de jitter (solo simulador) ---- */
-function syncJitter(){ var on=$("chkJitter").checked; $("jitDelay").disabled=!on; $("jitKey").disabled=!on; }
-$("chkJitter").addEventListener("change", function(){ syncJitter(); simular(); });
-syncJitter();
+/* ---- Previsualizacion de jitter (siempre activa; los campos ajustan intensidad) ---- */
+$("jitDelay").addEventListener("change", simular);
+$("jitKey").addEventListener("change", simular);
 
 /* ---- Atajos de teclado ---- */
 document.addEventListener("keydown", function(e){
